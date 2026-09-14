@@ -79,7 +79,21 @@ button:focus-visible { outline: 3px solid #0063bd; outline-offset: 4px; }
   .intro-text { max-width: 230px; font-size: 11px; }
   .brick-swatches { margin-top: 13px; }
   .view-switch { top: 91px; }
+  .controls { top: 151px; flex-direction: row; }
   .places { top: 220px; max-height: 133px; }
   .places .place-chip:nth-child(n+4) { display: block; }
   .exit-guide { top: 150px; width: calc(100% - 36px); font-size: 11px; text-align: center; }
+}
+
+@media (min-width: 721px) and (max-height: 540px) {
+  .topbar { height: 72px; padding: 14px 18px; }
+  .view-switch { top: 82px; right: 18px; }
+  .panel { left: 18px; bottom: 18px; width: 225px; padding: 12px; }
+  .panel-top { margin-bottom: 6px; }
+  .place-name { font-size: 15px; }
+  .place-desc { font-size: 10px; }
+  .meter { margin-top: 9px; }
+  .controls { right: 18px; bottom: 18px; }
+  .places { right: 18px; bottom: 74px; max-height: 43vh; }
+  .hint { display: none; }
 }

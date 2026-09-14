@@ -23,7 +23,7 @@ app.innerHTML = `
       <div class="brick-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </section>
     <nav class="view-switch" aria-label="查看模式"><button class="mode active" data-mode="overview" aria-pressed="true" aria-label="全景预览"><i data-lucide="orbit"></i><span>全景预览</span></button><button class="mode" data-mode="walk" aria-pressed="false" aria-label="第一人称"><i data-lucide="move-3d"></i><span>第一人称</span></button></nav>
-    <section class="panel" id="placePanel"><div class="panel-top"><div><p class="panel-label">NOW EXPLORING</p><p class="place-name">乐高乐园</p></div><span class="place-number">01</span></div><p class="place-desc"></p><div class="meter"><div class="track"><i></i></div><span>01 / 08</span></div></section>
+    <section class="panel" id="placePanel"><div class="panel-top"><div><p class="panel-label">NOW EXPLORING</p><p class="place-name">乐高乐园</p></div><span class="place-number">01</span></div><p class="place-desc"></p><div class="meter"><div class="track"><i></i></div><span></span></div></section>
     <div class="places" id="places" aria-label="园区地标"></div>
     <div class="hint" id="hint"><i class="mouse"></i>拖动旋转视角 · 滚动缩放</div>
     <div class="controls"><button class="control" id="resetBtn" aria-label="重置镜头"><i data-lucide="rotate-ccw"></i><span>重置视角</span></button><button class="control primary" id="tourBtn"><i data-lucide="footprints"></i><span>开始游览</span></button></div>
@@ -76,8 +76,11 @@ let firstPerson = false;
 let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
 const overviewPosition = () => V(118, 130, 158).multiplyScalar(Math.max(1, .9 / camera.aspect));
+const entranceTarget = V(0, 2.8, 50);
+const entrancePosition = () => entranceTarget.clone().add(V(1.5, 48, 55).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
 const landmarks: Landmark[] = [
-  { name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的八个奇妙角落。', position: overviewPosition(), lookAt: V(0, 3, 0) },
+  { name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition(), lookAt: V(0, 3, 0) },
+  { name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition(), lookAt: entranceTarget },
   { name: '创想世界', text: '彩色积木层层交错，巨大的黄色笑脸正向每一位小小探险家打招呼。', position: V(28, 30, 44), lookAt: V(0, 12, 6) },
   { name: '极速飞车', text: '红色双轨、积木支柱和串联小火车，拼出一段起伏的欢乐旅程。', position: V(-2, 30, 17), lookAt: V(-24, 10, -12) },
   { name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: V(79, 30, 70), lookAt: V(48, 8, 30) },
@@ -86,7 +89,7 @@ const landmarks: Landmark[] = [
   { name: '迷你城市', text: '带凸点的阶梯屋顶、白色窗框和彩色遮阳棚，每栋小楼都值得近看。', position: V(-9, 23, 68), lookAt: V(-30, 6, 38) },
   { name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: V(82, 25, 16), lookAt: V(54, 6, -8) },
 ];
-camera.position.copy(landmarks[0].position); orbit.target.copy(landmarks[0].lookAt); orbit.update();
+camera.position.copy(landmarks[1].position); orbit.target.copy(landmarks[1].lookAt); orbit.update();
 const places = document.querySelector<HTMLDivElement>('#places')!;
 landmarks.slice(1).forEach((landmark, index) => {
   const button = document.createElement('button'); button.className = 'place-chip'; button.dataset.index = String(index + 1);
@@ -100,10 +103,10 @@ function setLandmark(index: number) {
   document.querySelector('.place-name')!.textContent = landmark.name;
   document.querySelector('.place-number')!.textContent = no;
   document.querySelector('.place-desc')!.textContent = landmark.text;
-  document.querySelector('.meter span')!.textContent = `${no} / 08`;
+  document.querySelector('.meter span')!.textContent = `${no} / ${String(landmarks.length).padStart(2, '0')}`;
   document.querySelector<HTMLElement>('.track i')!.style.width = `${(index + 1) / landmarks.length * 100}%`;
   document.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(item => item.classList.toggle('active', Number(item.dataset.index) === index));
-  if (!firstPerson) targetView = { pos: index === 0 ? overviewPosition() : landmark.position.clone(), at: landmark.lookAt.clone() };
+  if (!firstPerson) targetView = { pos: index === 0 ? overviewPosition() : index === 1 ? entrancePosition() : landmark.position.clone(), at: landmark.lookAt.clone() };
 }
 places.addEventListener('click', event => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.place-chip');
@@ -126,7 +129,7 @@ function activateOverview() {
 }
 function activateWalk() {
   targetView = null; orbit.enabled = false;
-  if (!firstPerson) { camera.position.set(0, 4.3, 41); camera.lookAt(0, 4.3, 6); }
+  if (!firstPerson) { camera.position.set(0, 4.3, 58); camera.lookAt(0, 4.3, 35); }
   firstPerson = true; updateModeUI();
   setLandmark(0);
   document.querySelector('#hint')!.textContent = '点击画面进入游览';
@@ -166,12 +169,13 @@ function updateWalk(delta: number) {
   camera.position.y = 4.3;
 }
 function animate(time = 0) {
-  const delta = Math.min(clock.getDelta(), .05);
+  const elapsed = clock.getDelta();
+  const delta = Math.min(elapsed, .05);
   park.update(time);
   if (firstPerson) updateWalk(delta);
   else {
     if (targetView) {
-      const alpha = 1 - Math.exp(-4 * delta);
+      const alpha = 1 - Math.exp(-4 * Math.min(elapsed, .25));
       camera.position.lerp(targetView.pos, alpha); orbit.target.lerp(targetView.at, alpha);
       if (camera.position.distanceTo(targetView.pos) < .05 && orbit.target.distanceTo(targetView.at) < .05) targetView = null;
     }
@@ -182,6 +186,11 @@ function animate(time = 0) {
 renderer.setAnimationLoop(animate);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
-  if (!firstPerson && activeLandmark === 0) targetView = { pos: overviewPosition(), at: landmarks[0].lookAt.clone() };
+  if (!firstPerson && activeLandmark <= 1) {
+    targetView = null;
+    camera.position.copy(activeLandmark === 0 ? overviewPosition() : entrancePosition());
+    orbit.target.copy(landmarks[activeLandmark].lookAt);
+    orbit.update();
+  }
 });
-setLandmark(0);
+setLandmark(1);
