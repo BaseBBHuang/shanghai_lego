@@ -1,0 +1,127 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+export const PITCH = 2;
+export const COURSE = 2.4;
+export const palette = {
+  red: '#db221e', yellow: '#ffd500', blue: '#0063bd', azure: '#00a2d9',
+  green: '#24963d', lime: '#83bc24', forest: '#16713c', white: '#f4f4ec',
+  black: '#202b33', gray: '#a8b3ba', stone: '#cbd1d3', purple: '#7045ad',
+  pink: '#ec75b7', orange: '#f88713', sand: '#eacb8b', brown: '#75452d',
+  water: '#12b8df', navy: '#164e8f', glass: '#41bdd7',
+};
+
+const shapes = {
+  box: new RoundedBoxGeometry(1, 1, 1, 2, .022),
+  // Rounded lips catch a small specular highlight, like moulded ABS studs.
+  stud: new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(.56, 0),
+    new THREE.Vector2(.60, .045), new THREE.Vector2(.60, .30),
+    new THREE.Vector2(.57, .36), new THREE.Vector2(0, .36),
+  ], 16),
+  cylinder: new THREE.CylinderGeometry(1, 1, 1, 20),
+};
+type Shape = keyof typeof shapes;
+type Bucket = { shape: Shape; color: string; matrices: THREE.Matrix4[] };
+type Batch = { buckets: Map<string, Bucket>; materials: Map<string, THREE.MeshPhysicalMaterial> };
+const up = new THREE.Vector3(0, 1, 0);
+
+/** One batch per moving assembly; static parts share geometry and draw calls. */
+export class Bricks {
+  private readonly batch: Batch;
+  private readonly transform: THREE.Matrix4;
+  constructor(public readonly root: THREE.Group, batch?: Batch, transform = new THREE.Matrix4()) {
+    this.batch = batch ?? { buckets: new Map(), materials: new Map() };
+    this.transform = transform;
+  }
+
+  at(x: number, y: number, z: number, yaw = 0, scale = 1) {
+    const local = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, yaw),
+      new THREE.Vector3(scale, scale, scale),
+    );
+    return new Bricks(this.root, this.batch, this.transform.clone().multiply(local));
+  }
+
+  private add(shape: Shape, color: string, position: THREE.Vector3, scale: THREE.Vector3, rotation = new THREE.Quaternion()) {
+    const key = `${shape}:${color}`;
+    let bucket = this.batch.buckets.get(key);
+    if (!bucket) {
+      bucket = { shape, color, matrices: [] };
+      this.batch.buckets.set(key, bucket);
+    }
+    bucket.matrices.push(this.transform.clone().multiply(new THREE.Matrix4().compose(position, rotation, scale)));
+  }
+
+  box(x: number, y: number, z: number, width: number, height: number, depth: number, color: string) {
+    this.add('box', color, new THREE.Vector3(x, y + height / 2, z), new THREE.Vector3(width, height, depth));
+  }
+
+  cylinder(x: number, y: number, z: number, radius: number, height: number, color: string) {
+    this.add('cylinder', color, new THREE.Vector3(x, y + height / 2, z), new THREE.Vector3(radius, height, radius));
+  }
+
+  stud(x: number, y: number, z: number, color: string) {
+    this.add('stud', color, new THREE.Vector3(x, y, z), new THREE.Vector3(1, 1, 1));
+  }
+
+  brick(x: number, y: number, z: number, nx: number, nz: number, color: string, height = COURSE, studs = true) {
+    this.box(x, y + .035, z, nx * PITCH - .08, height - .07, nz * PITCH - .08, color);
+    if (studs) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      this.stud(x + (i - (nx - 1) / 2) * PITCH, y + height - .035, z + (j - (nz - 1) / 2) * PITCH, color);
+    }
+  }
+
+  beam(from: THREE.Vector3, to: THREE.Vector3, width: number, depth: number, color: string) {
+    const direction = to.clone().sub(from);
+    this.add('box', color, from.clone().add(to).multiplyScalar(.5), new THREE.Vector3(width, direction.length(), depth), new THREE.Quaternion().setFromUnitVectors(up, direction.normalize()));
+  }
+
+  /** Alternating 2/4-stud courses leave actual gaps between individual bricks. */
+  wall(x: number, y: number, z: number, cells: number, rows: number, colors: string[], yaw = 0) {
+    const b = this.at(x, y, z, yaw);
+    for (let row = 0; row < rows; row++) {
+      let cursor = 0;
+      while (cursor < cells) {
+        const count = Math.min(cells - cursor, row % 2 && cursor === 0 ? 2 : 4);
+        b.brick((cursor + count / 2 - cells / 2) * PITCH, row * COURSE, 0, count, 1,
+          colors[row % colors.length], COURSE, row === rows - 1);
+        cursor += count;
+      }
+    }
+  }
+
+  building(nx: number, nz: number, rows: number, colors: string[]) {
+    this.wall(0, 0, -(nz - 1), nx, rows, colors);
+    this.wall(0, 0, nz - 1, nx, rows, colors);
+    this.wall(-(nx - 1), 0, 0, nz - 2, rows, colors, Math.PI / 2);
+    this.wall(nx - 1, 0, 0, nz - 2, rows, colors, Math.PI / 2);
+  }
+
+  roof(nx: number, nz: number, bottom: number, color: string) {
+    for (let tier = 0; tier < Math.ceil(Math.min(nx, nz) / 2); tier++) {
+      const width = nx - tier * 2, depth = nz - tier * 2;
+      for (let z = 0; z < depth; z++) for (let x = 0; x < width; x += 2) {
+        const count = Math.min(2, width - x);
+        this.brick((x + count / 2 - width / 2) * PITCH, bottom + tier * .8, (z - (depth - 1) / 2) * PITCH, count, 1, color, .8);
+      }
+    }
+  }
+
+  finish() {
+    for (const { shape, color, matrices } of this.batch.buckets.values()) {
+      let material = this.batch.materials.get(color);
+      if (!material) {
+        material = new THREE.MeshPhysicalMaterial({ color, roughness: .28, metalness: 0, clearcoat: .32, clearcoatRoughness: .23, envMapIntensity: .6 });
+        this.batch.materials.set(color, material);
+      }
+      const mesh = new THREE.InstancedMesh(shapes[shape], material, matrices.length);
+      matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.name = `lego-${shape}`;
+      this.root.add(mesh);
+    }
+  }
+}

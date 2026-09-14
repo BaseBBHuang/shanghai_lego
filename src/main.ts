@@ -1,0 +1,187 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X } from 'lucide';
+import { createPark } from './park';
+import './style.css';
+
+type Landmark = { name: string; text: string; position: THREE.Vector3; lookAt: THREE.Vector3 };
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const app = document.querySelector<HTMLDivElement>('#app')!;
+app.innerHTML = `
+  <main class="experience">
+    <div id="scene" aria-label="乐高积木搭建的三维游乐园"></div>
+    <header class="topbar">
+      <div class="brand"><div class="brick-logo"></div><div class="brand-copy"><strong>BRICK WORLD</strong><span>一砖一瓦，拼出想象</span></div></div>
+      <div class="top-actions"><button class="icon-button" id="mapBtn" aria-label="打开园区地图"><i data-lucide="map"></i></button></div>
+    </header>
+    <section class="intro" id="intro">
+      <p class="eyebrow">A world built brick by brick</p>
+      <h1>一块积木，<br>一个奇妙世界。</h1>
+      <p class="intro-text">从彩色砖块到欢笑的小人，每一处惊喜都由积木搭建。走进乐高乐园，开启你的想象之旅。</p>
+      <div class="brick-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </section>
+    <nav class="view-switch" aria-label="查看模式"><button class="mode active" data-mode="overview" aria-pressed="true" aria-label="全景预览"><i data-lucide="orbit"></i><span>全景预览</span></button><button class="mode" data-mode="walk" aria-pressed="false" aria-label="第一人称"><i data-lucide="move-3d"></i><span>第一人称</span></button></nav>
+    <section class="panel" id="placePanel"><div class="panel-top"><div><p class="panel-label">NOW EXPLORING</p><p class="place-name">乐高乐园</p></div><span class="place-number">01</span></div><p class="place-desc"></p><div class="meter"><div class="track"><i></i></div><span>01 / 08</span></div></section>
+    <div class="places" id="places" aria-label="园区地标"></div>
+    <div class="hint" id="hint"><i class="mouse"></i>拖动旋转视角 · 滚动缩放</div>
+    <div class="controls"><button class="control" id="resetBtn" aria-label="重置镜头"><i data-lucide="rotate-ccw"></i><span>重置视角</span></button><button class="control primary" id="tourBtn"><i data-lucide="footprints"></i><span>开始游览</span></button></div>
+    <div class="exit-guide" id="exitGuide">W A S D / 方向键移动 · 鼠标环顾四周 · ESC 释放鼠标</div>
+    <div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="园区地图" aria-hidden="true"><div class="map-card"><img src="/park-reference.webp" alt="上海乐高乐园度假区参考地图" /><button class="round-button" id="closeMap" aria-label="关闭地图"><i data-lucide="x"></i></button></div></div>
+  </main>`;
+createIcons({ icons: { Map, Orbit, Move3d, RotateCcw, Footprints, X } });
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#d9e8ef');
+scene.fog = new THREE.Fog('#d9e8ef', 700, 1400);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .15, 1600);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1;
+document.querySelector('#scene')!.append(renderer.domElement);
+
+// A neutral studio environment gives the ABS plastic highlights without colour fog.
+const pmrem = new THREE.PMREMGenerator(renderer);
+const room = new RoomEnvironment();
+const environment = pmrem.fromScene(room, .04);
+scene.environment = environment.texture;
+scene.environmentIntensity = .55;
+room.dispose(); pmrem.dispose();
+scene.add(new THREE.HemisphereLight('#ffffff', '#b2bbd0', 1.1));
+const sun = new THREE.DirectionalLight('#fff9ee', 2.4);
+sun.position.set(-65, 130, 85);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 100, bottom: -100, near: 1, far: 350 });
+sun.shadow.bias = -.00015; sun.shadow.normalBias = .04;
+sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: '#d9e8ef', roughness: .9 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -2.65; floor.receiveShadow = true; scene.add(floor);
+const park = createPark(); scene.add(park.world);
+
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true; orbit.dampingFactor = .065;
+orbit.minDistance = 18; orbit.maxDistance = 650;
+orbit.maxPolarAngle = Math.PI * .47;
+const walker = new PointerLockControls(camera, renderer.domElement);
+const clock = new THREE.Clock();
+const keys = new Set<string>();
+let firstPerson = false;
+let activeLandmark = 0;
+let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
+const overviewPosition = () => V(118, 130, 158).multiplyScalar(Math.max(1, .9 / camera.aspect));
+const landmarks: Landmark[] = [
+  { name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的八个奇妙角落。', position: overviewPosition(), lookAt: V(0, 3, 0) },
+  { name: '创想世界', text: '彩色积木层层交错，巨大的黄色笑脸正向每一位小小探险家打招呼。', position: V(28, 30, 44), lookAt: V(0, 12, 6) },
+  { name: '极速飞车', text: '红色双轨、积木支柱和串联小火车，拼出一段起伏的欢乐旅程。', position: V(-2, 30, 17), lookAt: V(-24, 10, -12) },
+  { name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: V(79, 30, 70), lookAt: V(48, 8, 30) },
+  { name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: V(-28, 27, 5), lookAt: V(-51, 16, -30) },
+  { name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: V(51, 29, -3), lookAt: V(29, 5, -30) },
+  { name: '迷你城市', text: '带凸点的阶梯屋顶、白色窗框和彩色遮阳棚，每栋小楼都值得近看。', position: V(-9, 23, 68), lookAt: V(-30, 6, 38) },
+  { name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: V(82, 25, 16), lookAt: V(54, 6, -8) },
+];
+camera.position.copy(landmarks[0].position); orbit.target.copy(landmarks[0].lookAt); orbit.update();
+const places = document.querySelector<HTMLDivElement>('#places')!;
+landmarks.slice(1).forEach((landmark, index) => {
+  const button = document.createElement('button'); button.className = 'place-chip'; button.dataset.index = String(index + 1);
+  button.innerHTML = `<small>${String(index + 2).padStart(2, '0')}</small>${landmark.name}`; places.append(button);
+});
+
+function setLandmark(index: number) {
+  activeLandmark = index;
+  const landmark = landmarks[index], no = String(index + 1).padStart(2, '0');
+  document.querySelector('#intro')!.classList.toggle('hidden', firstPerson || index !== 0);
+  document.querySelector('.place-name')!.textContent = landmark.name;
+  document.querySelector('.place-number')!.textContent = no;
+  document.querySelector('.place-desc')!.textContent = landmark.text;
+  document.querySelector('.meter span')!.textContent = `${no} / 08`;
+  document.querySelector<HTMLElement>('.track i')!.style.width = `${(index + 1) / landmarks.length * 100}%`;
+  document.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(item => item.classList.toggle('active', Number(item.dataset.index) === index));
+  if (!firstPerson) targetView = { pos: index === 0 ? overviewPosition() : landmark.position.clone(), at: landmark.lookAt.clone() };
+}
+places.addEventListener('click', event => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.place-chip');
+  if (button) setLandmark(Number(button.dataset.index));
+});
+orbit.addEventListener('start', () => { targetView = null; });
+
+function updateModeUI() {
+  document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => {
+    const active = button.dataset.mode === (firstPerson ? 'walk' : 'overview');
+    button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
+  });
+  document.querySelector('#intro')!.classList.toggle('hidden', firstPerson || activeLandmark !== 0);
+  document.querySelector<HTMLElement>('#exitGuide')!.style.display = firstPerson ? 'block' : 'none';
+}
+function activateOverview() {
+  firstPerson = false; keys.clear(); walker.unlock(); orbit.enabled = true; updateModeUI();
+  document.querySelector('#hint')!.innerHTML = '<i class="mouse"></i>拖动旋转视角 · 滚动缩放';
+  setLandmark(0);
+}
+function activateWalk() {
+  targetView = null; orbit.enabled = false;
+  if (!firstPerson) { camera.position.set(0, 4.3, 41); camera.lookAt(0, 4.3, 6); }
+  firstPerson = true; updateModeUI();
+  setLandmark(0);
+  document.querySelector('#hint')!.textContent = '点击画面进入游览';
+  walker.lock();
+}
+document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => button.addEventListener('click', () => button.dataset.mode === 'walk' ? activateWalk() : activateOverview()));
+document.querySelector('#tourBtn')!.addEventListener('click', activateWalk);
+document.querySelector('#resetBtn')!.addEventListener('click', activateOverview);
+walker.addEventListener('unlock', () => { keys.clear(); if (firstPerson) document.querySelector('#hint')!.textContent = '点击画面继续游览 · 或选择全景预览'; });
+walker.addEventListener('lock', () => { document.querySelector('#hint')!.textContent = 'W A S D / 方向键移动'; });
+renderer.domElement.addEventListener('click', () => { if (firstPerson && !walker.isLocked) walker.lock(); });
+
+const mapModal = document.querySelector('#mapModal')!;
+function toggleMap(open: boolean) {
+  if (open && walker.isLocked) walker.unlock();
+  mapModal.classList.toggle('show', open); mapModal.setAttribute('aria-hidden', String(!open));
+  document.querySelector<HTMLButtonElement>(open ? '#closeMap' : '#mapBtn')!.focus();
+}
+document.querySelector('#mapBtn')!.addEventListener('click', () => toggleMap(true));
+document.querySelector('#closeMap')!.addEventListener('click', () => toggleMap(false));
+mapModal.addEventListener('click', event => { if (event.target === mapModal) toggleMap(false); });
+addEventListener('keydown', event => {
+  if (firstPerson && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+  keys.add(event.code);
+  if (event.code === 'Escape' && mapModal.classList.contains('show')) toggleMap(false);
+});
+addEventListener('keyup', event => keys.delete(event.code));
+addEventListener('blur', () => keys.clear());
+function updateWalk(delta: number) {
+  if (!walker.isLocked) return;
+  const forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
+  const right = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
+  const speed = 11 * delta / (Math.hypot(forward, right) || 1);
+  walker.moveForward(forward * speed); walker.moveRight(right * speed);
+  camera.position.x = THREE.MathUtils.clamp(camera.position.x, -70, 70);
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z, -58, 58);
+  camera.position.y = 4.3;
+}
+function animate(time = 0) {
+  const delta = Math.min(clock.getDelta(), .05);
+  park.update(time);
+  if (firstPerson) updateWalk(delta);
+  else {
+    if (targetView) {
+      const alpha = 1 - Math.exp(-4 * delta);
+      camera.position.lerp(targetView.pos, alpha); orbit.target.lerp(targetView.at, alpha);
+      if (camera.position.distanceTo(targetView.pos) < .05 && orbit.target.distanceTo(targetView.at) < .05) targetView = null;
+    }
+    orbit.update();
+  }
+  renderer.render(scene, camera);
+}
+renderer.setAnimationLoop(animate);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  if (!firstPerson && activeLandmark === 0) targetView = { pos: overviewPosition(), at: landmarks[0].lookAt.clone() };
+});
+setLandmark(0);
