@@ -4,13 +4,14 @@ import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import fontData from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { Bricks } from './bricks';
+import { frontLakeWidening, overlapsFrontBridge } from './lakefront';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = {
   white: '#f3f1de', gray: '#bac4bb', green: '#4cc33e', lime: '#9fd549', roof: '#79c84a',
   yellow: '#f8d522', orange: '#f49924', red: '#e53227', pink: '#df71b1', purple: '#9c4a95',
   blue: '#1388cf', navy: '#1664ac', aqua: '#64c8da', dark: '#20372d', cream: '#fff0ce',
-  water: '#54bfdf', grass: '#86bc52',
+  water: '#32a9d3', grass: '#86bc52',
 };
 export const CREATIVE_WORLD = { x: 0, z: -111, width: 66, depth: 56, height: 18.6 } as const;
 export const OBSERVATION_TOWER = { x: 64, z: 23, height: 63.6 } as const;
@@ -212,14 +213,14 @@ export function createCreativeWorld() {
 
   // Sweeping rails, two compact helices and the high left bend follow the building perimeter.
   const track=new THREE.CatmullRomCurve3([
-    V(0,9.8,36),V(19,6.5,42),V(34,5.2,40),
-    V(44,5.8,39),V(49,7.1,34),V(44,8.4,28),V(37,9.7,31),V(40,11,38),V(49,13,40),
+    V(0,9.8,36),V(19,8.4,42),V(34,7.6,40),
+    V(44,7.9,39),V(49,7.1,34),V(44,8.4,28),V(37,9.7,31),V(40,11,38),V(49,13,40),
     V(55,21,24),V(54,30,7),V(44,28,1),V(40,19,13),V(43,13,23),
     V(39,7,-7),V(39,6,-32),V(26,6.3,-35),V(1,7,-34),V(-27,7,-34),
     V(-38,10,-31),V(-48,24,-31),V(-55,34,-18),V(-53,29,-1),V(-49,16,15),
     V(-47,6.4,28),V(-39,4.5,33),V(-36,4.8,22),V(-43,5.8,13),
     V(-46,8,2),V(-43,10,-8),V(-49,12,-13),V(-55,13.5,-7),V(-50,15,0),V(-40,16,0),
-    V(-39,11,17),V(-38,8,28),V(-31,5.5,36),V(-20,4.9,41),V(-9,7,39),
+    V(-39,11,17),V(-38,9,28),V(-31,7.8,36),V(-20,8,41),V(-9,9.1,39),
   ],true,'catmullrom',.38);
   track.arcLengthDivisions=1400;
   const sideAt=(u:number)=>V().crossVectors(V(0,1,0),track.getTangentAt(u)).normalize();
@@ -233,7 +234,7 @@ export function createCreativeWorld() {
   for(let i=0;i<310;i++) {
     const u=i/310,p=track.getPointAt(u),side=sideAt(u);
     trackBricks.beam(p.clone().addScaledVector(side,-.83),p.clone().addScaledVector(side,.83),.15,.17,'#d92321');
-    if(i%8===0) {
+    if(i%8===0 && !overlapsFrontBridge(p.x+CREATIVE_WORLD.x,p.z+CREATIVE_WORLD.z,2.8)) {
       trackBricks.box(p.x,.33,p.z,1.35,.35,1.35,C.gray);
       trackBricks.cylinder(p.x,.68,p.z,.16,Math.max(.1,p.y-.84),'#b96545');
       if(p.y>18) trackBricks.beam(V(p.x-2,.68,p.z+1.5),p.clone().add(V(0,-.6,0)),.17,.17,C.red);
@@ -295,7 +296,7 @@ export function createCreativeWorld() {
     const vertices:number[]=[],indices:number[]=[];
     for(let i=0;i<=500;i++) {
       const u=i/500,p=river.getPointAt(u),side=V().crossVectors(river.getTangentAt(u),V(0,1,0)).normalize();
-      for(const d of [-halfWidth,halfWidth]) vertices.push(p.x+side.x*d,y,p.z+side.z*d);
+      for(const d of [-halfWidth-frontLakeWidening(p.x,p.z),halfWidth]) vertices.push(p.x+side.x*d,y,p.z+side.z*d);
       if(i<500)indices.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
@@ -304,11 +305,12 @@ export function createCreativeWorld() {
   riverRibbon('Green riverbank',5.7,.11,'#83b763');
   const water=riverRibbon('Creative World river',4.4,.185,C.water);
   water.material=new THREE.MeshPhysicalMaterial({color:C.water,roughness:.25,metalness:.08,clearcoat:.4,side:THREE.DoubleSide});
+  water.userData.connectedFrontLake=true;
   for(let i=0;i<95;i++) {
     const u=i/95,p=river.getPointAt(u),tangent=river.getTangentAt(u),a=p.clone().addScaledVector(tangent,-1),b=p.clone().addScaledVector(tangent,1.4);
     a.y=b.y=.21;bricks.beam(a,b,.025,.065,i%3?'#7fd3e7':'#ace8f1');
   }
-  // Two white bridges meet the terrace directly in front of the red-capped entrance.
+  // The two distant service bridges retain their existing access to the island.
   function bridge(name:string,ax:number,az:number,bx:number,bz:number) {
     const group=new THREE.Group();group.name=name;group.position.set((ax+bx)/2,0,(az+bz)/2);group.rotation.y=Math.atan2(-(bz-az),bx-ax);world.add(group);
     const b=new Bricks(group),length=Math.hypot(bx-ax,bz-az);
@@ -329,12 +331,20 @@ export function createCreativeWorld() {
     for(const t of [.015,.985])b.box((t-.5)*length,.19,0,.8,deckTop(t)-.19,4.5,C.gray);
     b.finish();
   }
-  bridge('Left bridge to lakeside plaza',-8,34,-36,60);
-  bridge('Right bridge to lakeside plaza',8,34,40,60);
   bridge('Eastern island bridge',65,-22,94,-31);
   bridge('Northern island bridge',29,-67,35,-88);
-  ground('Entrance terrace above river',[[-12,32],[12,32],[12,41],[-12,41]],.32,.29,C.cream);
-  for(let i=0;i<3;i++)bricks.box(0,.2+i*.14,40.9-i*.5,19,.14,1.1,C.white);
+
+  // Water jets follow the actual inner shoreline, leaving the excursion route clear.
+  const fountainMaterial=new THREE.MeshBasicMaterial({color:'#d9f8ff',transparent:true,opacity:.65,depthWrite:false});
+  for(const targetX of [-54,-44,-34,-24,24,34,44,54]) {
+    let closest=Infinity,chosen=0;
+    for(let i=0;i<1200;i++) {const p=river.getPointAt(i/1200),distance=Math.abs(p.x-targetX);if(p.z>30&&distance<closest){closest=distance;chosen=i/1200;}}
+    const p=river.getPointAt(chosen),inward=V().crossVectors(river.getTangentAt(chosen),V(0,1,0)).normalize();p.addScaledVector(inward,2.7);
+    for(let i=0;i<5;i++) {
+      const a=i*Math.PI*2/5,curve=new THREE.CatmullRomCurve3([V(p.x,.22,p.z),V(p.x+Math.sin(a)*.12,4.2+i%2*.6,p.z),V(p.x+Math.sin(a)*.35,.24,p.z+Math.cos(a)*.35)]);
+      const jet=new THREE.Mesh(new THREE.TubeGeometry(curve,28,.045,5,false),fountainMaterial);jet.name='Riverbank fountain jet';world.add(jet);
+    }
+  }
 
   // Canopied excursion boats animate along the same river centreline as the water.
   const boats:THREE.Group[]=[];
@@ -378,13 +388,13 @@ export function createCreativeWorld() {
       const crown=mesh('Creative island rounded tree',new THREE.IcosahedronGeometry(1.7*scale,1),'#7dbd4e',x,3.3*scale,z);crown.scale.y=1.4;
     }
   }
-  for(const [x,z,scale] of [[-62,29,1],[-63,20,1.1],[-64,9,.8],[-62,-6,1],[-61,-24,.9],[-58,-41,1.1],[-46,-71,.9],[-32,-72,1.1],[-14,-72,1],[9,-70,.9],[36,-63,1.1],[49,-53,.8],[59,-41,1.1],[65,-27,1],[64,-9,.8],[63,4,.9],[58,34,.9],[45,37,.75],[29,37,.9],[-28,38,.9],[-42,36,1],[-38,-45,.9],[36,-46,.9],[-61,-50,1.1],[54,-67,1],[12,-68,.8],[-11,36,.65],[13,35,.7]]) tree(x,z,scale,(x+z)%3===0);
+  for(const [x,z,scale] of [[-62,29,1],[-63,20,1.1],[-64,9,.8],[-62,-6,1],[-61,-24,.9],[-58,-41,1.1],[-46,-71,.9],[-32,-72,1.1],[-14,-72,1],[9,-70,.9],[36,-63,1.1],[49,-53,.8],[59,-41,1.1],[65,-27,1],[64,-9,.8],[63,4,.9],[58,34,.9],[45,37,.75],[29,37,.9],[-28,38,.9],[-42,36,1],[-38,-45,.9],[36,-46,.9],[-61,-50,1.1],[54,-67,1],[12,-68,.8]]) tree(x,z,scale,(x+z)%3===0);
   for(let i=0;i<27;i++) {
     const side=i%2?-1:1,x=side*(37.6+(i%3)*2.6),z=-30+(i*7%58);
     if(side>0&&z>10)continue;
     visitor(bricks,x,.33,z,[C.red,C.blue,C.white,C.pink][i%4],i*1.7);
   }
-  for(const [x,z] of [[-6,35],[5,34],[-4,38],[16,34],[-18,32],[48,-30],[-18,-35],[18,-34]])visitor(bricks,x,.35,z,C.orange);
+  for(const [x,z] of [[16,34],[-18,32],[48,-30],[-18,-35],[18,-34]])visitor(bricks,x,.35,z,C.orange);
   bricks.finish();
   return {world,update:(time:number)=>{
     cars.forEach((car,i)=>{

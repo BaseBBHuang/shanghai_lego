@@ -6,6 +6,7 @@ import { ENTRANCE_LAYOUT } from './layout';
 import { createOuterAttractions } from './outer-attractions';
 import { createBackPlaza } from './back-plaza';
 import { createCreativeWorld } from './creative-world';
+import { createLakefront } from './lakefront';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
@@ -62,8 +63,9 @@ export function createPark(): Park {
   const outer = createOuterAttractions();
   const plaza = createBackPlaza();
   const creative = createCreativeWorld();
-  world.add(outer.world, plaza.world, creative.world);
-  updates.push(outer.update, plaza.update, creative.update);
+  const lakefront = createLakefront();
+  world.add(outer.world, plaza.world, creative.world, lakefront.world);
+  updates.push(outer.update, plaza.update, creative.update, lakefront.update);
 
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .35, z, 0, scale);

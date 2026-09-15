@@ -13,7 +13,7 @@ const C = {
 };
 
 export const BACK_PLAZA = {
-  center: [-7, 4, -19], theater: [-45, 5, -25], carousel: [22, 7, -20], lake: [10, 2, -53],
+  center: [-7, 4, -19], theater: [-45, 5, -25], carousel: [22, 7, -20],
 } as const;
 
 /** The open theatre, circular plaza and carousel behind the first street frontage. */
@@ -188,11 +188,6 @@ export function createBackPlaza() {
   for (const x of [-9.8, 9.8]) t.box(x, .68, 15.1, .22, 5.8, .22, C.purple);
   t.finish();
 
-  // The red LEGO roundel is painted flat into the plaza, with a broad lighter centre.
-  bricks.cylinder(-5, .14, -27, 8.4, .06, '#f05b60');
-  bricks.cylinder(-5, .201, -27, 6.3, .018, '#f59a96');
-  const roundel = textPanel('LEGO plaza roundel', 'LEGO', 13, 6.5, 'transparent', '#dc575d', -5, .224, -27);
-  roundel.rotation.x = -Math.PI / 2;
   // The carousel sits on an octagonal lime pavilion with a real open colonnade.
   const carousel = new THREE.Group(); carousel.name = 'Rotating Brick Party'; carousel.position.set(22, 0, -20); world.add(carousel);
   const c = new Bricks(carousel);
@@ -287,27 +282,6 @@ export function createBackPlaza() {
   p.box(0, 6.1, 6.97, 6.5, .28, .32, C.blush);
   p.finish();
 
-  // Lake and fan-shaped fountains form the garden edge behind the circular plaza.
-  const lake = new THREE.Shape();
-  lake.moveTo(-19, -7); lake.bezierCurveTo(-25, -3, -21, 8, -12, 10);
-  lake.bezierCurveTo(-3, 16, 5, 12, 11, 10); lake.bezierCurveTo(21, 8, 26, 0, 20, -6);
-  lake.bezierCurveTo(16, -12, 8, -9, 0, -10); lake.bezierCurveTo(-8, -14, -15, -12, -19, -7); lake.closePath();
-  flatShape('Lake stone margin', lake, '#a8be89', 10, .17, -54).scale.set(1.06, 1.08, 1);
-  const water = flatShape('Blue garden lake', lake, '#4fc0db', 10, .19, -54);
-  const waterMaterial = new THREE.MeshPhysicalMaterial({ color: '#55c4dc', roughness: .22, metalness: .1, clearcoat: .5 }); water.material = waterMaterial;
-  for (let i = 0; i < 32; i++) {
-    const x = -3 + (i * 7 % 28), z = -59 + (i * 3 % 10);
-    bricks.box(x, .202, z, .9 + i % 3, .018, .1, i % 3 ? '#86d8e5' : '#b4e8e8');
-  }
-  for (const [x, z] of [[0, -51], [14, -58], [25, -51]]) {
-    for (let i = 0; i < 9; i++) {
-      const a = i / 8 * Math.PI * 1.6 - .8 * Math.PI;
-      const points = [V(x, .25, z), V(x + Math.sin(a) * 1.3, 3.1 + i % 2 * .5, z + Math.cos(a) * 1.3), V(x + Math.sin(a) * 3.1, .25, z + Math.cos(a) * 3.1)];
-      const jet = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 18, .048, 5, false), new THREE.MeshBasicMaterial({ color: '#e3fcfa', transparent: true, opacity: .75 }));
-      jet.name = 'Fountain water jet'; world.add(jet);
-    }
-    mesh('Fountain ripple', new THREE.TorusGeometry(3.2, .045, 5, 48), '#b6edef', x, .235, z).rotation.x = Math.PI / 2;
-  }
   // The Big Shop projects back from the blue-and-white street, with its graphic green roof.
   const shop = new THREE.Group(); shop.name = 'The Big Shop rear building'; shop.position.set(-38, 0, 7); world.add(shop);
   const s = new Bricks(shop);
@@ -390,27 +364,14 @@ export function createBackPlaza() {
   animal.beam(V(1.7, 2.1, 0), V(2.6, 3.1, 0), .35, .35, C.green);
   animal.cylinder(2.6, 3, 0, .44, .3, C.yellow);
 
-  // A narrow pastel play court beside the carousel has rails, seats and colored uprights.
-  const play = bricks.at(42, .15, -23, -.12);
-  play.box(0, 0, 0, 6.3, .15, 13.3, '#a1d7cf');
-  for (const x of [-2.7, 2.7]) {
-    play.box(x, .15, 0, .2, .12, 12.4, C.yellow);
-    for (let i = 0; i < 7; i++) play.box(x, .27, -5.7 + i * 1.9, .15, 1.8, .15, i % 2 ? C.white : C.yellow);
-    play.box(x, 2.07, 0, .17, .15, 12.4, C.white);
-  }
-  for (let i = 0; i < 4; i++) {
-    const z = -4.4 + i * 2.8, color = [C.pink, C.yellow, C.blue, C.red][i];
-    play.box(0, .18, z, 3.8, .2, 1.8, color);
-    for (const x of [-1.4, 1.4]) play.box(x, .38, z, .5, 1.2, 1.7, color);
-    play.box(0, .38, z - .65, 3.3, 1, .3, C.white);
-    if (i % 2) person(play, -.5, .5, z, C.blue, 0, true);
-  }
-
   // Trees enclose the attractions while leaving the central path and building entrances clear.
-  slab('Lakefront green crescent', [[-20,-48],[-10,-44],[-8,-39],[-2,-38],[4,-38],[4,-35],[-8,-36],[-17,-39],[-23,-44]], .15, .14, C.grass);
-  for (const [x,z,scale] of [[-64,-39,1.1],[-66,-26,1.25],[-66,-12,1],[-55,-47,1.15],[-43,-47,1.1],[-30,-45,.9],[-19,-43,.9],[-14,-40,.85],[-9,-38,.8],[1,-38,.9],[35,-42,.95],[40,-48,1.1],[57,-50,1.1],[61,-37,1.2],[60,-24,1.15],[52,-14,1],[49,-4,.9],[8,-11,.8],[22,-5,.8],[35,-11,.8],[-26,-5,.85],[-23,6,.75],[-3,6,.75],[-8,-15,.65],[-58,-5,.85],[-53,1,.75],[-61,-48,1],[-57,-52,1.15],[-51,-50,.9],[-13,-45,.8],[-8,-41,.9],[38,-44,.9],[60,-46,.8]]) tree(x,z,scale,Math.round(x+z)%3===0);
-  for (const [x,z,yaw] of [[-23,-19,Math.PI/2],[-34,-46,0],[-17,-59,0],[39,-56,.35],[39,-40,.2],[-7,-9,0],[-49,-8,0]]) canopy(x,z,yaw);
+  for (const [x,z,scale] of [[-64,-39,1.1],[-66,-26,1.25],[-66,-12,1],[-55,-47,1.15],[-43,-47,1.1],[-30,-45,.9],[-19,-43,.9],[-14,-40,.85],[-9,-38,.8],[1,-38,.9],[35,-42,.95],[40,-48,1.1],[57,-50,1.1],[61,-37,1.2],[60,-24,1.15],[52,-14,1],[49,-4,.9],[8,-11,.8],[22,-5,.8],[35,-11,.8],[-26,-5,.85],[-23,6,.75],[-3,6,.75],[-8,-15,.65],[-58,-5,.85],[-53,1,.75],[-61,-48,1],[-57,-52,1.15],[-51,-50,.9],[-13,-45,.8],[-8,-41,.9],[38,-44,.9],[60,-46,.8]]) {
+    if (z < -31 && x > -35 && x < 42) continue;
+    tree(x,z,scale,Math.round(x+z)%3===0);
+  }
+  for (const [x,z,yaw] of [[-23,-19,Math.PI/2],[-7,-9,0],[-49,-8,0]]) canopy(x,z,yaw);
   for (const [i, x, z] of [[0,-19,8],[1,-17,2],[2,-20,-6],[3,-12,-13],[4,-1,-15],[5,6,-25],[6,13,-7],[7,19,-3],[8,26,-3],[9,37,-35],[10,45,-11],[11,53,-29],[12,-27,-11],[13,-44,-8],[14,-31,-7],[15,-21,-33],[16,-17,-54],[17,35,-58],[18,-3,-42],[19,4,-74],[20,-58,-43],[21,59,-16],[22,23,7],[23,28,-7],[24,-16,14]]) {
+    if (z < -31 && x > -35 && x < 42) continue;
     person(bricks,x,.17,z,[C.red,C.blue,C.white,C.pink,C.yellow][i%5],i*1.7);
   }
   bricks.finish();
