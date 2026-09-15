@@ -5,6 +5,7 @@ import { createBrickStreet } from './brick-street';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
+export const PARK_BOUNDS = { minX: -122, maxX: 122, minZ: -158, maxZ: 62 } as const;
 
 export function createPark(): Park {
   const world = new THREE.Group();
@@ -13,12 +14,13 @@ export function createPark(): Park {
   const updates: ((time: number) => void)[] = [];
 
   // Modular baseplates: every exposed stud is real geometry, including the edges.
-  bricks.box(0, -2.6, 0, 148, 1.3, 124, C.forest);
-  for (let x = -66; x <= 66; x += 12) for (let z = -54; z <= 54; z += 12) {
+  const { minX, maxX, minZ, maxZ } = PARK_BOUNDS;
+  bricks.box((minX + maxX) / 2, -2.6, (minZ + maxZ) / 2, maxX - minX, 1.3, maxZ - minZ, C.forest);
+  for (let x = minX + 8; x <= maxX - 8; x += 12) for (let z = minZ + 8; z <= maxZ - 8; z += 12) {
     bricks.brick(x, -1.3, z, 6, 6, C.green, 1.3);
   }
-  for (let x = -69; x <= 69; x += 6) {
-    bricks.brick(x, -2.4, 61, 3, 1, x % 12 ? C.yellow : C.blue, .8);
+  for (let x = minX + 5; x <= maxX - 5; x += 6) {
+    bricks.brick(x, -2.4, maxZ - 1, 3, 1, (x - minX - 5) % 12 ? C.yellow : C.blue, .8);
   }
 
   // Tile the paths on the stud grid, with smooth walking surfaces and crisp seams.
@@ -44,7 +46,8 @@ export function createPark(): Park {
   pave([[0, 30], [-23, 25], [-49, 13], [-58, -12], [-48, -44], [-13, -46], [20, -44], [52, -35], [62, -2], [50, 17], [25, 32], [0, 30]]);
   pave([[0, 22], [15, 11], [11, -7], [0, -11], [-13, -7], [-16, 10], [0, 22]]);
   pave([[0, -11], [0, -29], [0, -45]]);
-  pave([[15, 11], [34, 10], [49, 20]]);
+  pave([[15, 11], [29, 4], [36, -3], [45, -12], [60, -2], [57, 10], [48, 24], [38, 36]]);
+  pave([[60, -2], [68, 2], [78, 2]]);
   pave([[-17, 10], [-35, 13], [-48, 13]]);
 
   function sign(text: string, x: number, y: number, z: number, color: string) {
@@ -213,7 +216,7 @@ export function createPark(): Park {
   }
   sign('水上乐园', 24, 19, -32, C.azure);
 
-  const adventure = bricks.at(54, .55, -8);
+  const adventure = bricks.at(78, .55, -8);
   adventure.brick(0, 0, 0, 10, 9, C.sand, .8);
   adventure.at(0, .8, 0).building(7, 6, 4, [C.sand, C.brown, C.sand, C.sand]);
   adventure.roof(8, 7, 10.4, C.green);
@@ -222,7 +225,7 @@ export function createPark(): Park {
     t.building(2, 3, 5, [C.orange, C.sand]); t.roof(4, 4, 12, C.red);
   }
   adventure.box(0, .8, 6.1, 3.5, 5.8, .2, C.brown);
-  sign('冒险岛', 54, 19, -8, C.forest);
+  sign('冒险岛', 78, 19, -8, C.forest);
 
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .35, z, 0, scale);
@@ -241,8 +244,8 @@ export function createPark(): Park {
   const treePoints = [
     [-66, -47], [-66, -34], [-66, -19], [-66, 0], [-64, 20], [-59, 40], [-54, 51],
     [-40, -53], [-25, -53], [-9, -53], [10, -54], [28, -54], [46, -51], [65, -44],
-    [69, -22], [69, 0], [68, 21], [67, 43], [59, 53], [43, 52], [41, 45], [34, 56],
-    [-58, 27], [-29, 57], [8, 12], [55, 9], [17, -16], [38, -48], [-8, -34],
+    [69, -22], [93, 0], [68, 21], [67, 43], [59, 53], [43, 52], [41, 45], [34, 56],
+    [-58, 27], [-29, 57], [8, 12], [62, 9], [17, -16], [38, -48], [-8, -34],
     [-33, 51], [32, 49], [38, 58], [-38, 58],
   ];
   treePoints.forEach(([x, z], index) => tree(x, z, .7 + (index % 3) * .15, index % 3 === 0));
@@ -280,7 +283,7 @@ export function createPark(): Park {
     bricks.brick(x, 6.8, z, 1, 1, C.yellow, .8);
     bricks.brick(x, 7.6, z, 2, 2, C.red, .4);
   }
-  for (const [x, z] of [[20,40],[-30,53],[52,4],[-58,31],[11,-20]]) {
+  for (const [x, z] of [[20,40],[-30,53],[64,4],[-58,31],[11,-20]]) {
     const flower = bricks.at(x, .35, z);
     flower.brick(0, 0, 0, 3, 2, C.lime, .8);
     for (const dx of [-2, 0, 2]) {

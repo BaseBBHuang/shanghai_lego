@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X } from 'lucide';
-import { createPark } from './park';
+import { createPark, PARK_BOUNDS } from './park';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -34,8 +34,8 @@ createIcons({ icons: { Map, Orbit, Move3d, RotateCcw, Footprints, X } });
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#d9e8ef');
-scene.fog = new THREE.Fog('#d9e8ef', 700, 1400);
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .15, 1600);
+scene.fog = new THREE.Fog('#d9e8ef', 1600, 2800);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .15, 3000);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -54,20 +54,21 @@ scene.environmentIntensity = .55;
 room.dispose(); pmrem.dispose();
 scene.add(new THREE.HemisphereLight('#ffffff', '#b2bbd0', 1.1));
 const sun = new THREE.DirectionalLight('#fff9ee', 2.4);
-sun.position.set(-65, 130, 85);
+sun.position.set(-105, 220, 130);
+sun.target.position.set(0, 0, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 100, bottom: -100, near: 1, far: 350 });
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 1, far: 650 });
 sun.shadow.bias = -.00015; sun.shadow.normalBias = .04;
 sun.shadow.camera.updateProjectionMatrix();
-scene.add(sun);
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: '#d9e8ef', roughness: .9 }));
+scene.add(sun, sun.target);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: '#d9e8ef', roughness: .9 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -2.65; floor.receiveShadow = true; scene.add(floor);
 const park = createPark(); scene.add(park.world);
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true; orbit.dampingFactor = .065;
-orbit.minDistance = 18; orbit.maxDistance = 650;
+orbit.minDistance = 18; orbit.maxDistance = 1400;
 orbit.maxPolarAngle = Math.PI * .47;
 const walker = new PointerLockControls(camera, renderer.domElement);
 const clock = new THREE.Clock();
@@ -75,15 +76,16 @@ const keys = new Set<string>();
 let firstPerson = false;
 let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
-const overviewPosition = () => V(118, 130, 158).multiplyScalar(Math.max(1, .9 / camera.aspect));
+const overviewTarget = V(0, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
+const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.25, 1.35 / camera.aspect)));
 const entranceTarget = V(0, 2.8, 50);
 const entrancePosition = () => entranceTarget.clone().add(V(1.5, 48, 55).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
-const streetTarget = V(-2, 9, 24);
-const streetPosition = () => streetTarget.clone().add(V(19, 57, 77).multiplyScalar(Math.max(.8, 1.7 / camera.aspect)));
-const hotelTarget = V(26, 11, 22);
-const hotelPosition = () => hotelTarget.clone().add(V(43, 36, 51).multiplyScalar(Math.max(.85, 1.45 / camera.aspect)));
+const streetTarget = V(0, 9, 23);
+const streetPosition = () => streetTarget.clone().add(V(10, 60, 85).multiplyScalar(Math.max(.8, 1.7 / camera.aspect)));
+const hotelTarget = V(29, 11, 20);
+const hotelPosition = () => hotelTarget.clone().add(V(12, 43, 74).multiplyScalar(Math.max(.85, 1.45 / camera.aspect)));
 const landmarks: Landmark[] = [
-  { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: V(0, 3, 0) },
+  { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: overviewTarget },
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
   { id: 'street', name: '积木街道', text: '青绿屋顶下，蓝白窗格连成一整条积木街道。穿过底层通道，看看彩色小屋与一旁的乐高乐园酒店。', position: streetPosition, lookAt: streetTarget },
   { id: 'hotel', name: '乐高乐园酒店', text: '红黄条纹塔柱、紫白客房长廊和彩色尖顶围起屋顶水池，门前的小亭子立在缤纷积木上。', position: hotelPosition, lookAt: hotelTarget },
@@ -92,7 +94,7 @@ const landmarks: Landmark[] = [
   { id: 'castle', name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: V(84, 30, -1), lookAt: V(54, 8, -32) },
   { id: 'wheel', name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: V(-28, 27, 5), lookAt: V(-51, 16, -30) },
   { id: 'water', name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: V(46, 29, -5), lookAt: V(24, 5, -32) },
-  { id: 'adventure', name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: V(82, 25, 16), lookAt: V(54, 6, -8) },
+  { id: 'adventure', name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: V(106, 25, 16), lookAt: V(78, 6, -8) },
 ];
 function landmarkPosition(index: number) {
   const position = landmarks[index].position;
@@ -175,8 +177,8 @@ function updateWalk(delta: number) {
   const right = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
   const speed = 11 * delta / (Math.hypot(forward, right) || 1);
   walker.moveForward(forward * speed); walker.moveRight(right * speed);
-  camera.position.x = THREE.MathUtils.clamp(camera.position.x, -70, 70);
-  camera.position.z = THREE.MathUtils.clamp(camera.position.z, -58, 58);
+  camera.position.x = THREE.MathUtils.clamp(camera.position.x, PARK_BOUNDS.minX + 4, PARK_BOUNDS.maxX - 4);
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z, PARK_BOUNDS.minZ + 4, PARK_BOUNDS.maxZ - 4);
   camera.position.y = 4.3;
 }
 function animate(time = 0) {

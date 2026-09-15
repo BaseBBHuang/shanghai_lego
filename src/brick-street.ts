@@ -12,18 +12,18 @@ const C = {
   violet: '#662497', black: '#243136', sand: '#fff0cd',
 };
 
-/** Brick Street and the L-shaped hotel immediately behind the entrance in the map. */
+/** Brick Street and the angled hotel wings immediately behind the entrance. */
 export function createBrickStreet() {
   const root = new THREE.Group();
   root.name = 'Brick Street and LEGOLAND Hotel';
   root.position.y = .55;
   const bricks = new Bricks(root);
   const materials = new Map<string, THREE.MeshStandardMaterial>();
-  function mesh(name: string, geometry: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0) {
+  function mesh(name: string, geometry: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0, parent = root) {
     if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: .38 }));
     const object = new THREE.Mesh(geometry, materials.get(color)!);
     object.name = name; object.position.set(x, y, z);
-    object.castShadow = true; object.receiveShadow = true; root.add(object);
+    object.castShadow = true; object.receiveShadow = true; parent.add(object);
     return object;
   }
   function polygon(points: number[][]) {
@@ -31,12 +31,12 @@ export function createBrickStreet() {
     points.forEach(([x, y], i) => i ? shape.lineTo(x, y) : shape.moveTo(x, y));
     shape.closePath(); return shape;
   }
-  function profile(name: string, points: number[][], depth: number, color: string, x: number, y: number, z: number) {
+  function profile(name: string, points: number[][], depth: number, color: string, x: number, y: number, z: number, parent = root) {
     return mesh(name, new THREE.ExtrudeGeometry(polygon(points), {
       depth, bevelEnabled: true, bevelSize: .055, bevelThickness: .055, bevelSegments: 2,
-    }), color, x, y, z);
+    }), color, x, y, z, parent);
   }
-  function hipRoof(name: string, x: number, y: number, z: number, w: number, d: number, h: number, colors: string[], ridge = .42, leftFrontColor?: string) {
+  function hipRoof(name: string, x: number, y: number, z: number, w: number, d: number, h: number, colors: string[], ridge = .42, leftFrontColor?: string, assembly?: { root: THREE.Group; bricks: Bricks }) {
     const points = [V(-w / 2, 0, -d / 2), V(w / 2, 0, -d / 2), V(w / 2, 0, d / 2), V(-w / 2, 0, d / 2), V(-w * ridge / 2, h, 0), V(w * ridge / 2, h, 0)];
     const faces = [[0, 4, 5, 1], [1, 5, 2], [2, 5, 4, 3], [3, 4, 0]];
     faces.forEach((face, i) => {
@@ -49,10 +49,10 @@ export function createBrickStreet() {
         for (let j = 1; j < section.points.length - 1; j++) for (const point of [section.points[0], section.points[j], section.points[j + 1]]) vertices.push(...point.toArray());
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3)); geometry.computeVertexNormals();
-        mesh(name, geometry, section.color, x, y, z);
+        mesh(name, geometry, section.color, x, y, z, assembly?.root);
       }
     });
-    bricks.box(x, y - .28, z, w, .3, d, colors[0]);
+    (assembly?.bricks ?? bricks).box(x, y - .28, z, w, .3, d, colors[0]);
   }
   function studPlate(b: Bricks, x: number, y: number, z: number, width: number, depth: number, color: string, pitch = 1.55) {
     b.box(x, y, z, width, .42, depth, color);
@@ -141,18 +141,13 @@ export function createBrickStreet() {
   street.box(-36, 9.44, 12.4, 15.5, .12, 9.7, C.lime);
   for (const x of [-42.3, -29.7]) street.box(x, 9.56, 12.4, .5, .25, 9.7, C.green);
 
-  // The hotel is one connected L: a warm-colored front block and a long purple east wing.
+  // The purple wing fans out from the aqua-capped corner of the warm front block.
   const hotel = bricks.at(0, 0, 0);
   hotel.box(17.5, .13, 25, 27, 13.9, 14, C.white);
   hotel.box(24, .13, 13.5, 18, 13.9, 9, C.white);
-  hotel.box(38.5, 3.1, 18.3, 15, 13.5, 30.6, C.white);
-  hotel.box(38.5, .13, 18.3, 13.9, 2.97, 29.5, C.navy);
-  hotel.box(38.5, 3.13, 18.3, 15.5, .62, 31.1, C.blue);
-  hotel.box(38.5, 16.58, 18.3, 15.5, .35, 31.1, C.cream);
   hotel.box(18, 14.03, 25, 28, .4, 14.4, C.cream);
   hotel.box(24, 14.03, 13.5, 18.4, .4, 9.4, C.cream);
   for (let row = 0; row < 7; row++) for (let col = 0; col < 14; col++) panel(hotel, 5.2 + col * 1.84, 1.45 + row * 1.69, 32.11, C.white, 1.74);
-  for (let row = 0; row < 7; row++) for (let col = 0; col < 8; col++) panel(hotel, 32.15 + col * 1.84, 4.1 + row * 1.7, 33.71, col < 2 ? C.lilac : col > 5 ? C.pink : C.white, 1.74, 1.57);
   for (let i = 0; i < 10; i++) hotel.box(5.5 + i * 2.54, .2, 32.15, 2.45, 2.3, .3, [C.yellow, C.orange, C.red, C.lime, C.white][i % 5]);
   hotel.box(17.5, 3, 32.26, 26.9, .55, .4, C.mint);
   // Oversized red, purple and lemon window fields punctuate the smaller white grid.
@@ -204,39 +199,56 @@ export function createBrickStreet() {
   studPlate(hotel, 32.4, 18.7, 31.75, 3.25, 3.4, C.aqua);
   hotel.box(32.4, 17.8, 31.75, 3.25, .9, 3.4, C.aqua);
 
-  // Repeating purple piers and white/pink window mosaics along the long side wall.
-  const east = hotel.at(46.08, 0, 18.3, Math.PI / 2);
-  for (let row = 0; row < 7; row++) for (let col = 0; col < 17; col++) {
+  // All wing geometry shares this pivot so windows, piers and roof follow the footprint.
+  const wingRoot = new THREE.Group();
+  wingRoot.name = 'Diagonal purple hotel wing';
+  wingRoot.position.set(32.4, 0, 31.75);
+  wingRoot.rotation.y = -Math.PI * 35 / 180;
+  root.add(wingRoot);
+  const wing = new Bricks(wingRoot);
+  const wingAssembly = { root: wingRoot, bricks: wing };
+  const wingLength = 38;
+  wing.box(-5.5, -.015, -18, 20, .13, 45, C.sand);
+  wing.box(-5.5, .13, -wingLength / 2, 10.2, 2.97, wingLength, C.navy);
+  wing.box(-5.5, 3.1, -wingLength / 2, 11, 13.5, wingLength, C.white);
+  wing.box(-5.5, 3.13, -wingLength / 2, 11.5, .62, wingLength + .5, C.blue);
+  wing.box(-5.5, 16.58, -wingLength / 2, 11.5, .35, wingLength + .5, C.cream);
+  const east = wing.at(.08, 0, -wingLength / 2, Math.PI / 2);
+  for (let row = 0; row < 7; row++) for (let col = 0; col < 21; col++) {
     let color: string = C.white;
-    if ((col >= 3 && col <= 5) || (col >= 11 && col <= 13)) color = C.pink;
-    if ((col === 0 || col === 8 || col === 16) && row < 4) color = C.purple;
-    if ((col === 7 || col === 15) && row > 1 && row < 6) color = col === 15 ? C.red : C.blue;
-    panel(east, -14.56 + col * 1.82, 4.1 + row * 1.7, 0, color, 1.73, 1.57);
+    if ((col >= 3 && col <= 6) || (col >= 12 && col <= 15)) color = C.pink;
+    if ((col === 0 || col === 10 || col === 20) && row < 4) color = C.purple;
+    if ((col === 9 || col === 19) && row > 1 && row < 6) color = col === 19 ? C.red : C.blue;
+    panel(east, -18.1 + col * 1.81, 4.1 + row * 1.7, 0, color, 1.72, 1.57);
+  }
+  for (let i = 0; i < 7; i++) {
+    const z = -1.2 - i * 5.9;
+    wing.box(.28, .15, z, 2.1, 4.65, 2.15, i % 2 ? C.purple : C.violet);
+    wing.box(-.02, 4.8, z, 1.55, 1.1, 2.15, C.lilac);
+    if (i < 6) wing.box(-.1, .5, z - 2.9, .36, 2.15, 3.4, [C.orange, C.blue, C.white, C.red][i % 4]);
+  }
+  const west = wing.at(-11.08, 0, -wingLength / 2, -Math.PI / 2);
+  for (let row = 0; row < 5; row++) for (let col = 0; col < 21; col++) panel(west, -18.1 + col * 1.81, 6.7 + row * 1.8, 0, col % 5 === 0 ? C.lilac : C.white);
+  const end = wing.at(-5.5, 0, -wingLength - .11, Math.PI);
+  const front = wing.at(-5.5, 0, .11);
+  for (let row = 0; row < 7; row++) for (let col = 0; col < 6; col++) {
+    panel(end, -4.55 + col * 1.82, 4.1 + row * 1.7, 0, col === 0 || col === 5 ? C.lilac : C.white);
+    panel(front, -4.55 + col * 1.82, 4.1 + row * 1.7, 0, C.lilac);
   }
   for (let i = 0; i < 6; i++) {
-    const z = 4 + i * 5.65;
-    hotel.box(46.28, .15, z, 2.1, 4.65, 2.15, i % 2 ? C.purple : C.violet);
-    hotel.box(45.98, 4.8, z, 1.55, 1.1, 2.15, C.lilac);
-    hotel.box(45.9, .5, z - 2.6, .36, 2.15, 2.2, [C.orange, C.blue, C.white, C.red][i % 4]);
-  }
-  // Return facade: the L remains a fully modeled building from the inside and rear.
-  const west = hotel.at(30.94, 0, 18.3, -Math.PI / 2);
-  for (let row = 0; row < 5; row++) for (let col = 0; col < 16; col++) panel(west, -13.65 + col * 1.82, 6.7 + row * 1.8, 0, col % 5 === 0 ? C.lilac : C.white);
-  const end = hotel.at(38.5, 0, 2.89, Math.PI);
-  for (let row = 0; row < 7; row++) for (let col = 0; col < 8; col++) panel(end, -6.37 + col * 1.82, 4.1 + row * 1.7, 0, col < 2 || col > 5 ? C.lilac : C.white);
-  for (let i = 0; i < 5; i++) {
-    const z = 5.7 + i * 6.25;
-    hipRoof('Lilac folded roof block', 43.1, 16.95, z, 6.2, 6, i % 2 ? 3.9 : 2.7, [C.pink, C.purple, C.lilac, C.pink], .6);
-    hotel.cylinder(43.1, 16.95 + (i % 2 ? 3.9 : 2.7), z, .57, .23, C.lilac);
-    profile('Inside purple roof parapet', [[-1.8, 0], [1.8, 0], [1.8, 1.65], [.8, 2.8], [-1.8, 2.8]], 2.6, i % 2 ? C.purple : C.pink, 33.2, 16.95, z - 1.4);
+    const z = -3.4 - i * 6.25;
+    hipRoof('Lilac folded roof block', -2.6, 16.95, z, 5.8, 6, i % 2 ? 3.9 : 2.7, [C.pink, C.purple, C.lilac, C.pink], .6, undefined, wingAssembly);
+    wing.cylinder(-2.6, 16.95 + (i % 2 ? 3.9 : 2.7), z, .57, .23, C.lilac);
+    profile('Inside purple roof parapet', [[-1.6, 0], [1.6, 0], [1.6, 1.65], [.8, 2.8], [-1.6, 2.8]], 2.6, i % 2 ? C.purple : C.pink, -9.4, 16.95, z - 1.4, wingRoot);
   }
   // Tall red and blue toy crayons, and a pink finial with the yellow curled ornament.
   mesh('Red roof crayon', new THREE.CylinderGeometry(.85, 2.9, 7.5, 6), C.red, 27.8, 18.2, 20.4);
-  mesh('Blue roof crayon', new THREE.CylinderGeometry(.85, 3.1, 6.8, 4), '#243ede', 43, 23, 7.1).rotation.y = Math.PI / 4;
-  profile('Tall pink roof finial', [[-2.3, 0], [2.3, 0], [1.25, 5.6], [-.6, 6.6]], 3.2, C.lilac, 33.9, 19.1, 2.3);
-  hotel.cylinder(33.9, 25.7, 3.9, .36, 2.2, C.yellow);
-  const curl = mesh('Yellow curled roof ornament', new THREE.TorusGeometry(.8, .3, 10, 24, Math.PI * 1.7), C.yellow, 34.18, 28.02, 3.9);
+  mesh('Blue roof crayon', new THREE.CylinderGeometry(.85, 3.1, 6.8, 4), '#243ede', -2.6, 23, -33.5, wingRoot).rotation.y = Math.PI / 4;
+  profile('Tall pink roof finial', [[-2.3, 0], [2.3, 0], [1.25, 5.6], [-.6, 6.6]], 3.2, C.lilac, -9.2, 19.1, -37.5, wingRoot);
+  wing.cylinder(-9.2, 25.7, -35.9, .36, 2.2, C.yellow);
+  const curl = mesh('Yellow curled roof ornament', new THREE.TorusGeometry(.8, .3, 10, 24, Math.PI * 1.7), C.yellow, -8.92, 28.02, -35.9, wingRoot);
   curl.rotation.z = -.45;
+  wing.finish();
   // A little golden minifigure stands on the roof to the left of the hotel name.
   const statue = hotel.at(6.8, 17.15, 23.4, 0, .85);
   for (const x of [-.32, .32]) statue.box(x, 0, 0, .54, 1.25, .7, '#bd771c');
@@ -316,8 +328,8 @@ export function createBrickStreet() {
     const crown = mesh('Street tree crown', new THREE.IcosahedronGeometry(1.9 * scale, 1), '#79cb36', x, 3.35 * scale, z);
     crown.scale.set(.8, 1.25, .85);
   }
-  for (const [x, z, scale] of [[8.7, 40, .8], [12.2, 42.3, .8], [39.8, 41.5, .95], [48.8, 34.3, .85], [-51.7, 37.2, 1.1], [10, 16, 1.1]]) tree(x, z, scale);
-  for (const [x, z] of [[-51.5, 25], [49.5, 24], [48.9, 14]]) {
+  for (const [x, z, scale] of [[8.7, 40, .8], [12.2, 42.3, .8], [39.8, 41.5, .95], [47, 24, .85], [-51.7, 37.2, 1.1], [10, 16, 1.1]]) tree(x, z, scale);
+  for (const [x, z] of [[-51.5, 25], [43, 28], [53, 12]]) {
     bricks.box(x, .14, z, 2.2, .45, 6.7, C.green);
     for (const dz of [-2.2, 0, 2.2]) mesh('Low courtyard shrub', new THREE.IcosahedronGeometry(1.05, 1), C.lime, x, 1.3, z + dz);
   }
