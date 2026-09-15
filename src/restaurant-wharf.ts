@@ -12,7 +12,7 @@ const C = {
 };
 
 export const RESTAURANT_WHARF = {
-  restaurant: [-82, 0, -37], restaurantScale: [.95, 1, .72],
+  restaurant: [-82, 0, -34.8], restaurantScale: [.95, 1, .62],
   wharf: [-59, 0, -60.5], wharfScale: [.95, 1, .68], wharfYaw: -.18,
   restaurantTarget: [-46, 8, -45], wharfTarget: [-60, 3, -59],
 } as const;
@@ -217,11 +217,12 @@ export function createRestaurantWharf() {
     b.finish();
   }
   // Red entrance portal with an orange slatted awning.
-  for (const x of [-4.1,4.1]) w.box(x,.51,10.7,.78,7.7,.78,C.red);
-  w.box(0,7.68,10.7,10.2,.57,1.2,C.orange); w.box(0,8.25,10.25,10.8,.23,3.4,C.orange);
-  for(let i=0;i<15;i++) w.box(-4.95+i*.71,8.48,10.25,.36,.21,3.4,'#f8bb50');
-  w.box(0,6.34,10.75,7.5,1.12,.14,C.white);
-  sign('River boat station sign','乐高乐园游船',7.1,.83,0,6.9,10.85,wharf);
+  const portal=w.at(0,0,-1.2);
+  for (const x of [-4.1,4.1]) portal.box(x,.51,10.7,.78,7.7,.78,C.red);
+  portal.box(0,7.68,10.7,10.2,.57,1.2,C.orange); portal.box(0,8.25,10.25,10.8,.23,3.4,C.orange);
+  for(let i=0;i<15;i++) portal.box(-4.95+i*.71,8.48,10.25,.36,.21,3.4,'#f8bb50');
+  portal.box(0,6.34,10.75,7.5,1.12,.14,C.white);
+  sign('River boat station sign','乐高乐园游船',7.1,.83,0,6.9,9.65,wharf);
   // Open switchback queue: alternating gaps lead to the boarding edge.
   for(let row=0;row<4;row++) {
     const z=6.5-row*3;
@@ -237,7 +238,7 @@ export function createRestaurantWharf() {
   w.finish();
 
   // Playful brick-built riverside sculpture and the small curved park sign.
-  const sculpture = new THREE.Group(); sculpture.name = 'Colorful wharf sculpture'; sculpture.position.set(-77,.27,-68); sculpture.rotation.y=-.08; sculpture.scale.setScalar(.82); world.add(sculpture);
+  const sculpture = new THREE.Group(); sculpture.name = 'Colorful wharf sculpture'; sculpture.position.set(-77,.27,-70.5); sculpture.rotation.y=-.08; sculpture.scale.setScalar(.82); world.add(sculpture);
   const s = new Bricks(sculpture);
   s.box(0,0,0,5.2,.28,4.3,C.green);
   for (const [x,y,z,nx,nz,color] of [[0,.28,0,2,1,C.blue],[-1,1.3,0,1,1,C.pink],[1,2,0,1,1,C.yellow],[0,3.2,0,1,1,C.lime],[.4,4.4,0,1,1,C.orange]] as const) s.brick(x,y,z,nx,nz,color,1.15);
@@ -256,19 +257,24 @@ export function createRestaurantWharf() {
   for(const x of [-3.5,3.5]) s.box(x,0,-.55,.19,7.8,.19,C.gray);
   s.finish();
 
-  // Curving gray road and white dashed centre line, behind the restaurant woodland.
-  const roadCurve = new THREE.CatmullRomCurve3([V(-124,0,5),V(-109,0,-14),V(-103.5,0,-36),V(-99,0,-53),V(-87,0,-64),V(-77,0,-63)]);
+  // An eight-unit lane continues through the gateway, between the restaurant and
+  // boat station, then opens into the theatre plaza. The restaurant's front stays
+  // in place while its rear wall steps back to provide clearance around the bend.
+  const roadCurve = new THREE.CatmullRomCurve3([V(-124,0,5),V(-109,0,-14),V(-103.5,0,-36),V(-99,0,-53),V(-87,0,-64),V(-77,0,-63),V(-78,0,-55.5),V(-73,0,-51.4),V(-67,0,-51.4),V(-60,0,-49),V(-53,0,-46)]);
   function roadRibbon(name: string, width: number, y: number, color: string) {
     const points:number[][]=[];
     for(const side of [-1,1]) for(let i=0;i<=120;i++) {
       const u=side<0?i/120:1-i/120,p=roadCurve.getPointAt(u),t=roadCurve.getTangentAt(u);
       points.push([p.x+t.z*width/2*side,p.z-t.x*width/2*side]);
     }
-    slab(name,points,y,.055,color);
+    const surface=slab(name,points,y,.055,color);
+    surface.userData.width=width;
+    surface.userData.centerline=Array.from({length:121},(_,i)=>roadCurve.getPointAt(i/120).toArray());
   }
-  roadRibbon('Restaurant road sidewalks',10.5,.19,C.cream); roadRibbon('Curving road behind restaurant',7.2,.25,'#bdbba8');
-  for(let i=0;i<58;i++) {
-    const u=i/58,a=roadCurve.getPointAt(u),b=roadCurve.getPointAt(Math.min(1,u+.006));a.y=b.y=.312;bricks.beam(a,b,.04,.12,C.white);
+  roadRibbon('Restaurant road sidewalks',10.5,.19,C.cream); roadRibbon('Curving road behind restaurant',8,.25,'#bdbba8');
+  const roadDashes=Math.ceil(roadCurve.getLength()/2.4);
+  for(let i=0;i<roadDashes;i++) {
+    const u=i/roadDashes,a=roadCurve.getPointAt(u),b=roadCurve.getPointAt(Math.min(1,u+.4/roadDashes));a.y=b.y=.312;bricks.beam(a,b,.04,.12,C.white);
   }
 
   // Orange character pillars mark the road at the north end of the restaurant.
@@ -304,7 +310,7 @@ export function createRestaurantWharf() {
     for(let i=0;i<4;i++)b.box((i-1.5)*1.95,3.27,0,1.84,.07,2.6,[C.aqua,C.pink,C.purple,C.aqua][i]);
     b.box(0,.25,.7,6.8,.5,.65,'#c9cbb5');
   }
-  shelter(-64,-43,.02);shelter(-42,-57,-.18);shelter(-72,-16,Math.PI/2-.15);
+  shelter(-60,-37,Math.PI/2);shelter(-42,-57,-.18);shelter(-72,-16,Math.PI/2-.15);
 
   // Scattered pastel tile clusters follow the promenade rather than covering the lawn.
   for(let i=0;i<bank.length;i+=8) {
@@ -315,9 +321,10 @@ export function createRestaurantWharf() {
   }
   for(let i=0;i<17;i++) {
     const x=-73+i*2.1,z=-48+(i%3)*1.1;
+    if (x < -48) continue;
     for(let j=0;j<3;j++)if((i+j)%4)bricks.box(x,.28,z+j*1.05,1,.025,1,[C.aqua,C.pink,'#e4e8a6'][i%3]);
   }
-  for(const [x,z] of [[-65,-20],[-72,-30],[-73,-50],[-41,-50],[-47,-43],[-79,-58],[-97,-48],[-101,-26],[-94,-19],[-111,-30],[-121,-10]]) {
+  for(const [x,z] of [[-65,-20],[-61.5,-30],[-74,-47],[-41,-50],[-47,-43],[-83,-55.5],[-97,-48],[-101,-26],[-94,-19],[-111,-30],[-121,-10]]) {
     bricks.cylinder(x,.28,z,.12,5.7,C.white);bricks.cylinder(x,5.98,z,.37,.2,C.white);
     mesh('White garden globe lamp',new THREE.SphereGeometry(.4,12,8),'#fff8c9',x,6.37,z);
   }
@@ -337,7 +344,7 @@ export function createRestaurantWharf() {
     if(x>-73&&z<-4)continue;
     tree(x,z,.85+(i*7+row*3)%5*.1,(i+row)%5===0);
   }
-  for(const [x,z,s,c] of [[-99,-28,.9,1],[-96,-19,1.05,0],[-87,-18,1.1,0],[-79,-17,.8,1],[-69,-13,.85,0],[-69,-71,.7,1],[-81,-74,.8,1],[-84,-73,.8,0],[-111,-19,.8,1],[-108,-6,1,0],[-119,1,1,0]]) tree(x,z,s,Boolean(c));
+  for(const [x,z,s,c] of [[-101,-20,.9,1],[-96,-19,1.05,0],[-87,-18,1.1,0],[-79,-17,.8,1],[-69,-13,.85,0],[-69,-71,.7,1],[-81,-74,.8,1],[-84,-73,.8,0],[-111,-19,.8,1],[-108,-6,1,0],[-119,1,1,0]]) tree(x,z,s,Boolean(c));
   const crownGeometry=new THREE.IcosahedronGeometry(1,1);
   for(const color of ['#81b94a','#67a544']) {
     const entries=foliage.filter(entry=>entry.color===color),object=new THREE.InstancedMesh(crownGeometry,new THREE.MeshStandardMaterial({color,roughness:.8}),entries.length);
