@@ -3,6 +3,7 @@ import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import entranceFont from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { Bricks } from './bricks';
+import { ENTRANCE_LAYOUT } from './layout';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const C = {
@@ -16,7 +17,7 @@ const C = {
 export function createEntrance() {
   const group = new THREE.Group();
   group.name = 'Shanghai LEGOLAND entrance';
-  group.position.set(0, .55, 48);
+  group.position.set(ENTRANCE_LAYOUT.axisX, .55, ENTRANCE_LAYOUT.gateZ);
   const bricks = new Bricks(group);
   const materials = new Map<string, THREE.MeshStandardMaterial>();
   function material(color: string) {
@@ -66,9 +67,9 @@ export function createEntrance() {
   apron.lineTo(23, -12); apron.bezierCurveTo(24, 0, 26, 7, 31, 14); apron.closePath();
   mesh('Cream entrance forecourt', groundShape(apron), '#fff3cc', 0, .06, 0);
   const path = new THREE.Shape();
-  path.moveTo(-8, 14); path.bezierCurveTo(-8.5, 8, 1, 3, -1, -4);
-  path.bezierCurveTo(-2, -8, -3, -10, -3, -12); path.lineTo(5, -12);
-  path.bezierCurveTo(5, -7, 8, -4, 6, 1); path.bezierCurveTo(3, 7, 6, 10, 6, 14); path.closePath();
+  path.moveTo(-8, 14); path.bezierCurveTo(-8.5, 8, -4, 3, -4, -4);
+  path.lineTo(-4, -12); path.lineTo(4, -12); path.lineTo(4, -4);
+  path.bezierCurveTo(4, 3, 6, 10, 6, 14); path.closePath();
   mesh('Peach approach path', groundShape(path), '#f6cdb4', 0, .12, 0);
 
   // Left support: grey ground floor, cyan double doors, striped upper storey and blue studs.

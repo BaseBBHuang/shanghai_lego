@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Bricks } from './bricks';
+import { ENTRANCE_LAYOUT } from './layout';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const C = {
@@ -85,18 +86,21 @@ export function createBrickStreet() {
 
   // Continuous blue-and-white street frontage, with an actual open passage under the bridge.
   const street = bricks.at(0, 0, 0);
-  street.box(-38, .13, 25, 26, 12.35, 14, C.mortar);
-  street.box(-9.5, .13, 25, 9, 12.35, 14, C.mortar);
-  street.box(-.5, .13, 25, 9, 12.35, 14, C.mortar);
-  street.box(-19.5, 4.55, 25, 11, 7.93, 14, C.mortar);
-  street.box(-25.6, .13, 31.65, .8, 4.42, .9, C.yellow);
-  street.box(-14.4, .13, 31.65, .8, 4.42, .9, C.yellow);
-  for (const x of [-25.6, -14.4]) street.box(x, .13, 31.75, .9, 1.05, 1.05, C.black);
-  street.box(-20, 4.4, 32.13, 11.6, .45, .48, C.blue);
+  const { axisX, passageWidth, streetFrontZ, streetRearZ } = ENTRANCE_LAYOUT;
+  const passageLeft = axisX - passageWidth / 2, passageRight = axisX + passageWidth / 2;
+  const wallZ = (streetFrontZ + streetRearZ) / 2, wallDepth = streetFrontZ - streetRearZ;
+  street.box((-51 + passageLeft) / 2, .13, wallZ, passageLeft + 51, 12.35, wallDepth, C.mortar);
+  street.box((passageRight + 4) / 2, .13, wallZ, 4 - passageRight, 12.35, wallDepth, C.mortar);
+  street.box(axisX, 4.55, wallZ, passageWidth, 7.93, wallDepth, C.mortar);
+  for (const x of [passageLeft - .1, passageRight + .1]) {
+    street.box(x, .13, streetFrontZ - .35, .8, 4.42, .9, C.yellow);
+    street.box(x, .13, streetFrontZ - .25, .9, 1.05, 1.05, C.black);
+  }
+  street.box(axisX, 4.4, streetFrontZ + .13, passageWidth + .6, .45, .48, C.blue);
   street.box(-23.5, 12.42, 25, 55.3, .4, 14.55, C.white);
   for (let row = 0; row < 7; row++) for (let col = 0; col < 29; col++) {
     const x = -50.15 + col * 1.86, y = .35 + row * 1.68;
-    if (x > -25.05 && x < -14.95 && y < 4.55) continue;
+    if (x + .885 > passageLeft && x - .885 < passageRight && y < 4.55) continue;
     let color: string = C.white;
     if ((col === 0 && row < 6) || (col === 6 && row > 1 && row < 6) || (row === 3 && col < 16) || (row === 1 && col >= 7 && col <= 14) || (col === 13 && row < 5)) color = C.blue;
     if ((col >= 17 && col <= 21 && row >= 2 && row <= 5) || (col >= 26 && row >= 1 && row <= 5)) color = C.mint;
@@ -109,7 +113,8 @@ export function createBrickStreet() {
   const streetRear = street.at(-23.5, 0, 17.88, Math.PI);
   for (let row = 0; row < 7; row++) for (let col = 0; col < 29; col++) {
     const x = -26.65 + col * 1.86;
-    if (x > -8.55 && x < 1.55 && row < 3) continue;
+    const worldX = -23.5 - x;
+    if (worldX + .885 > passageLeft && worldX - .885 < passageRight && row < 3) continue;
     panel(streetRear, x, .35 + row * 1.68, 0, row === 3 ? C.blue : C.white);
   }
   street.box(-42.3, 12.85, 24.4, 16.5, .3, 13.1, C.lime);

@@ -4,6 +4,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X } from 'lucide';
 import { createPark, PARK_BOUNDS } from './park';
+import { ENTRANCE_LAYOUT } from './layout';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -78,8 +79,8 @@ let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
 const overviewTarget = V(0, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
 const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.25, 1.35 / camera.aspect)));
-const entranceTarget = V(0, 2.8, 50);
-const entrancePosition = () => entranceTarget.clone().add(V(1.5, 48, 55).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
+const entranceTarget = V(ENTRANCE_LAYOUT.axisX, 5, 40);
+const entrancePosition = () => entranceTarget.clone().add(V(0, 49, 64).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
 const streetTarget = V(0, 9, 23);
 const streetPosition = () => streetTarget.clone().add(V(10, 60, 85).multiplyScalar(Math.max(.8, 1.7 / camera.aspect)));
 const hotelTarget = V(29, 11, 20);
@@ -142,7 +143,10 @@ function activateOverview() {
 }
 function activateWalk() {
   targetView = null; orbit.enabled = false;
-  if (!firstPerson) { camera.position.set(0, 4.3, 58); camera.lookAt(0, 4.3, 35); }
+  if (!firstPerson) {
+    camera.position.set(ENTRANCE_LAYOUT.axisX, 4.3, ENTRANCE_LAYOUT.gateZ + 10);
+    camera.lookAt(ENTRANCE_LAYOUT.axisX, 4.3, ENTRANCE_LAYOUT.streetRearZ);
+  }
   firstPerson = true; updateModeUI();
   setLandmark(0);
   document.querySelector('#hint')!.textContent = '点击画面进入游览';

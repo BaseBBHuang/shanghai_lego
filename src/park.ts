@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Bricks, COURSE as H, palette as C } from './bricks';
 import { createEntrance } from './entrance';
 import { createBrickStreet } from './brick-street';
+import { ENTRANCE_LAYOUT } from './layout';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
@@ -41,8 +42,14 @@ export function createPark(): Park {
       }
     }
   }
-  pave([[0, 58], [0, 41]], 5);
-  pave([[0, 41], [-10, 38], [-20, 33], [-20, 23], [-16, 16], [0, 18]], 5);
+  const { axisX, gateZ, streetFrontZ, streetRearZ } = ENTRANCE_LAYOUT;
+  const approach = bricks.at(axisX, 0, 0);
+  for (let z = streetRearZ; z <= gateZ + 12; z += 2) for (let x = -4; x <= 4; x += 2) {
+    approach.brick(x, .12, z, 1, 1, C.sand, .42, false);
+  }
+  pave([[axisX, streetRearZ], [axisX, 14], [-14, 16], [0, 18]], 5);
+  // Continue the peach centre strip from the gate forecourt to the covered passage.
+  bricks.box(axisX, .64, (streetFrontZ + gateZ - 12) / 2, 8, .035, gateZ - 12 - streetFrontZ, '#f6cdb4');
   pave([[0, 30], [-23, 25], [-49, 13], [-58, -12], [-48, -44], [-13, -46], [20, -44], [52, -35], [62, -2], [50, 17], [25, 32], [0, 30]]);
   pave([[0, 22], [15, 11], [11, -7], [0, -11], [-13, -7], [-16, 10], [0, 22]]);
   pave([[0, -11], [0, -29], [0, -45]]);
@@ -245,8 +252,8 @@ export function createPark(): Park {
     [-66, -47], [-66, -34], [-66, -19], [-66, 0], [-64, 20], [-59, 40], [-54, 51],
     [-40, -53], [-25, -53], [-9, -53], [10, -54], [28, -54], [46, -51], [65, -44],
     [69, -22], [93, 0], [68, 21], [67, 43], [59, 53], [43, 52], [41, 45], [34, 56],
-    [-58, 27], [-29, 57], [8, 12], [62, 9], [17, -16], [38, -48], [-8, -34],
-    [-33, 51], [32, 49], [38, 58], [-38, 58],
+    [-58, 27], [16, 57], [8, 12], [62, 9], [17, -16], [38, -48], [-8, -34],
+    [-51, 49], [32, 49], [38, 58], [-54, 59],
   ];
   treePoints.forEach(([x, z], index) => tree(x, z, .7 + (index % 3) * .15, index % 3 === 0));
 
@@ -267,7 +274,7 @@ export function createPark(): Park {
     for (const dx of [-.23, .23]) b.box(dx, 3.63, .606, .13, .18, .08, C.black);
     b.box(0, 3.3, .637, .32, .08, .07, C.black);
   }
-  const visitors = [[-4,41],[5,35],[-20,21],[8,16],[-18,28],[-18,25],[-22,23],[-47,16],[-49,9],[-55,-8],[-55,-19],[0,-22],[4,-33],[18,-44],[39.5,-40],[69,-31],[59,4],[49,18],[50,26],[24,34],[4,52],[-4,56],[-3,44],[9,45],[7,55],[-6,55],[-31,35],[-29,37],[18,37],[22,38],[39,35],[40,37],[-17,37],[-14,39],[-46,41],[-47,39]];
+  const visitors = [[-4,41],[5,35],[-20,21],[8,16],[-18,28],[-18,25],[-22,23],[-47,16],[-49,9],[-55,-8],[-55,-19],[0,-22],[4,-33],[18,-44],[39.5,-40],[69,-31],[59,4],[49,18],[50,26],[24,34],[axisX+4,52],[axisX-4,56],[axisX-3,44],[axisX+9,45],[axisX+7,55],[axisX-6,55],[-31,35],[-29,37],[18,37],[22,38],[39,35],[40,37],[-17,37],[-14,39],[-46,41],[-47,39]];
   visitors.forEach(([x, z], i) => minifigure(x, z, [C.red, C.orange, C.white, C.pink, C.green][i % 5], i * 2.4, z >= 20 ? .36 : i % 5 === 0 ? .65 : .8));
 
   // Toy benches, lampposts, flower beds, and large loose 2x4 bricks by the entrance.
@@ -283,7 +290,7 @@ export function createPark(): Park {
     bricks.brick(x, 6.8, z, 1, 1, C.yellow, .8);
     bricks.brick(x, 7.6, z, 2, 2, C.red, .4);
   }
-  for (const [x, z] of [[20,40],[-30,53],[64,4],[-58,31],[11,-20]]) {
+  for (const [x, z] of [[20,40],[12,51],[64,4],[-58,31],[11,-20]]) {
     const flower = bricks.at(x, .35, z);
     flower.brick(0, 0, 0, 3, 2, C.lime, .8);
     for (const dx of [-2, 0, 2]) {
@@ -292,7 +299,7 @@ export function createPark(): Park {
     }
   }
   bricks.at(42, .25, 57, .2).brick(0, 0, 0, 4, 2, C.red);
-  bricks.at(-46, .25, 57, -.3).brick(0, 0, 0, 4, 2, C.yellow);
+  bricks.at(-59, .25, 56, -.3).brick(0, 0, 0, 4, 2, C.yellow);
   bricks.finish();
   return { world, update: (time: number) => updates.forEach(update => update(time)) };
 }
