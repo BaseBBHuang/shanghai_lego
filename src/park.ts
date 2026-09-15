@@ -5,10 +5,11 @@ import { createBrickStreet } from './brick-street';
 import { ENTRANCE_LAYOUT } from './layout';
 import { createOuterAttractions } from './outer-attractions';
 import { createBackPlaza } from './back-plaza';
+import { createCreativeWorld } from './creative-world';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
-export const PARK_BOUNDS = { minX: -122, maxX: 122, minZ: -158, maxZ: 62 } as const;
+export const PARK_BOUNDS = { minX: -122, maxX: 122, minZ: -266, maxZ: 62 } as const;
 
 export function createPark(): Park {
   const world = new THREE.Group();
@@ -52,16 +53,17 @@ export function createPark(): Park {
   pave([[axisX, streetRearZ], [axisX, 10]], 5);
   // Continue the peach centre strip from the gate forecourt to the covered passage.
   bricks.box(axisX, .64, (streetFrontZ + gateZ - 12) / 2, 8, .035, gateZ - 12 - streetFrontZ, '#f6cdb4');
-  pave([[60, 24], [69, 2], [67, -38], [66, -69], [54, -92]]);
-  pave([[-69, 18], [-76, -13], [-72, -58], [-56, -85], [-48, -125], [-9, -138], [38, -136], [77, -115], [82, -92], [54, -84], [24, -89], [0, -75]]);
-  pave([[-55, -80], [-22, -77], [0, -75], [35, -78], [66, -69]]);
+  pave([[60, 24], [69, 2], [67, -38], [96, -78], [96, -144], [80, -185], [78, -199]]);
+  pave([[-69, 18], [-76, -13], [-72, -58], [-85, -91], [-85, -158], [-70, -199], [-48, -245], [-9, -253], [38, -248], [77, -227], [82, -204], [54, -192], [24, -201], [0, -189]]);
+  pave([[-65, -197], [-24, -194], [0, -189], [35, -198], [67, -189]]);
 
   world.add(createEntrance());
   world.add(createBrickStreet());
   const outer = createOuterAttractions();
   const plaza = createBackPlaza();
-  world.add(outer.world, plaza.world);
-  updates.push(outer.update, plaza.update);
+  const creative = createCreativeWorld();
+  world.add(outer.world, plaza.world, creative.world);
+  updates.push(outer.update, plaza.update, creative.update);
 
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .35, z, 0, scale);
@@ -113,13 +115,13 @@ export function createPark(): Park {
     bench.brick(0, .8, 0, 3, 1, C.orange, .6);
     bench.brick(0, 1.4, -.7, 3, 1, C.orange, .8);
   }
-  for (const [x, z] of [[-27,44],[39,37],[-71,-33],[70,-43],[-54,22],[60,17],[4,-78]]) {
+  for (const [x, z] of [[-27,44],[39,37],[-71,-33],[70,-43],[-54,22],[60,17],[91,-86]]) {
     bricks.brick(x, .4, z, 1, 1, C.gray, .8);
     bricks.cylinder(x, 1.2, z, .18, 5.6, C.black);
     bricks.brick(x, 6.8, z, 1, 1, C.yellow, .8);
     bricks.brick(x, 7.6, z, 2, 2, C.red, .4);
   }
-  for (const [x, z] of [[20,40],[12,51],[72,4],[-58,31],[11,-80]]) {
+  for (const [x, z] of [[20,40],[12,51],[72,4],[-58,31],[88,-110]]) {
     const flower = bricks.at(x, .35, z);
     flower.brick(0, 0, 0, 3, 2, C.lime, .8);
     for (const dx of [-2, 0, 2]) {

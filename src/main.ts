@@ -7,6 +7,7 @@ import { createPark, PARK_BOUNDS } from './park';
 import { ENTRANCE_LAYOUT } from './layout';
 import { BACK_PLAZA } from './back-plaza';
 import { ATTRACTIONS_OFFSET_Z } from './outer-attractions';
+import { CREATIVE_WORLD, OBSERVATION_TOWER } from './creative-world';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -61,7 +62,7 @@ sun.position.set(-105, 220, 130);
 sun.target.position.set(0, 0, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 1, far: 650 });
+Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 230, bottom: -230, near: 1, far: 780 });
 sun.shadow.bias = -.00015; sun.shadow.normalBias = .04;
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
@@ -80,7 +81,7 @@ let firstPerson = false;
 let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
 const overviewTarget = V(0, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
-const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.25, 1.35 / camera.aspect)));
+const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.6, 1.7 / camera.aspect)));
 const entranceTarget = V(ENTRANCE_LAYOUT.axisX, 5, 40);
 const entrancePosition = () => entranceTarget.clone().add(V(0, 49, 64).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
 const streetTarget = V(0, 9, 23);
@@ -96,6 +97,12 @@ const carouselPosition = () => carouselTarget.clone().add(V(38, 34, 14).multiply
 const lakeTarget = V(...BACK_PLAZA.lake);
 const lakePosition = () => lakeTarget.clone().add(V(22, 44, 41).multiplyScalar(Math.max(.9, 1.4 / camera.aspect)));
 const outer = (x: number, y: number, z: number) => V(x, y, z + ATTRACTIONS_OFFSET_Z);
+const creativeTarget = V(CREATIVE_WORLD.x, 11, CREATIVE_WORLD.z);
+const creativePosition = () => creativeTarget.clone().add(V(26, 94, 126).multiplyScalar(Math.max(1.1, 1.35 / camera.aspect)));
+const coasterTarget = V(-38, 15, CREATIVE_WORLD.z - 4);
+const coasterPosition = () => coasterTarget.clone().add(V(-43, 48, 67).multiplyScalar(Math.max(.9, 1.45 / camera.aspect)));
+const observationTarget = V(OBSERVATION_TOWER.x, 31, CREATIVE_WORLD.z + OBSERVATION_TOWER.z);
+const observationPosition = () => observationTarget.clone().add(V(55, 34, 73).multiplyScalar(Math.max(1.45, .9 / camera.aspect)));
 const landmarks: Landmark[] = [
   { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: overviewTarget },
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
@@ -105,8 +112,9 @@ const landmarks: Landmark[] = [
   { id: 'theater', name: '积木剧场', text: '青绿外墙围起紫色舞台，三面黄色阶梯座席朝向舞台中央，灯光下的小人们正等待演出开始。', position: theaterPosition, lookAt: theaterTarget },
   { id: 'carousel', name: '旋转积木派对', text: '蓝黄条纹顶下，彩色木马缓缓旋转。登上浅绿色台阶，开启一场轻快的积木派对。', position: carouselPosition, lookAt: carouselTarget },
   { id: 'lake', name: '湖畔广场', text: '红色 LEGO 圆形广场连着绿树环绕的湖岸，扇形水花、缤纷遮阳棚和小径点缀其间。', position: lakePosition, lookAt: lakeTarget },
-  { id: 'creative', name: '创想世界', text: '彩色积木层层交错，巨大的黄色笑脸正向每一位小小探险家打招呼。', position: outer(28, 30, 44), lookAt: outer(0, 12, 6) },
-  { id: 'coaster', name: '极速飞车', text: '红色双轨、积木支柱和串联小火车，拼出一段起伏的欢乐旅程。', position: outer(-2, 30, 17), lookAt: outer(-24, 10, -12) },
+  { id: 'creative', name: '创想世界', text: '红帽小人守在展馆入口，巨型彩色积木围起宽阔的绿色屋顶。红色飞车轨道绕过两侧，白色步桥连接湖畔广场。', position: creativePosition, lookAt: creativeTarget },
+  { id: 'coaster', name: '乐高大飞车', text: '红色双轨绕着创想世界起伏盘旋，彩色列车穿过高弯与回环，沿河岸驶向下一段旅程。', position: coasterPosition, lookAt: coasterTarget },
+  { id: 'observation', name: '乐高乐园观光塔', text: '彩色积木拼成细长塔身，环形观景舱缓缓升降、旋转，从高处俯瞰展馆、河道与整个乐园。', position: observationPosition, lookAt: observationTarget },
   { id: 'castle', name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: outer(84, 30, -1), lookAt: outer(54, 8, -32) },
   { id: 'wheel', name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: outer(-28, 27, 5), lookAt: outer(-51, 16, -30) },
   { id: 'water', name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: outer(46, 29, -5), lookAt: outer(24, 5, -32) },
@@ -135,6 +143,7 @@ function setLandmark(index: number) {
   document.querySelector('.meter span')!.textContent = `${no} / ${String(landmarks.length).padStart(2, '0')}`;
   document.querySelector<HTMLElement>('.track i')!.style.width = `${(index + 1) / landmarks.length * 100}%`;
   document.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(item => item.classList.toggle('active', Number(item.dataset.index) === index));
+  places.querySelector('.place-chip.active')?.scrollIntoView({ block: 'nearest' });
   if (!firstPerson) targetView = { pos: landmarkPosition(index), at: landmark.lookAt.clone() };
 }
 places.addEventListener('click', event => {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Bricks, COURSE as H, palette as C } from './bricks';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-export const ATTRACTIONS_OFFSET_Z = -88;
+export const ATTRACTIONS_OFFSET_Z = -200;
 
 /** Earlier park attractions are kept beyond the reconstructed entrance district. */
 export function createOuterAttractions() {
@@ -29,32 +29,6 @@ export function createOuterAttractions() {
     b.cylinder(x, y, z, .16, 4.2, C.white);
     b.box(x + 1.3, y + 2.4, z, 2.7, 1.65, .16, color);
   }
-
-  // An iconic yellow minifigure head on a tower of brightly interlocked bricks.
-  const tower = bricks.at(0, .55, 6);
-  tower.brick(0, 0, 0, 9, 9, C.blue, .8);
-  tower.brick(0, .8, 0, 8, 8, C.yellow, .8);
-  for (let row = 0; row < 6; row++) {
-    const b = tower.at(0, 1.6 + row * H, 0);
-    const colors = [C.red, C.yellow, C.blue, C.green];
-    b.wall(0, 0, -5, 6, 1, [colors[row % 4]]);
-    b.wall(0, 0, 5, 6, 1, [colors[(row + 1) % 4]]);
-    b.wall(-5, 0, 0, 4, 1, [colors[(row + 2) % 4]], Math.PI / 2);
-    b.wall(5, 0, 0, 4, 1, [colors[(row + 3) % 4]], Math.PI / 2);
-  }
-  tower.brick(0, 16, 0, 8, 8, C.red, .8);
-  tower.cylinder(0, 16.8, 0, 5.7, 6.5, C.yellow);
-  tower.cylinder(0, 23.3, 0, 2.8, 1.25, C.yellow);
-  // Printed smile wraps around the cylindrical head, visible from the approach.
-  const face = document.createElement('canvas'); face.width = 256; face.height = 128;
-  const faceCtx = face.getContext('2d')!;
-  faceCtx.fillStyle = '#171b1c';
-  for (const x of [81, 175]) { faceCtx.beginPath(); faceCtx.ellipse(x, 46, 8, 12, 0, 0, Math.PI * 2); faceCtx.fill(); }
-  faceCtx.lineWidth = 6; faceCtx.lineCap = 'round'; faceCtx.beginPath(); faceCtx.arc(128, 65, 35, .15, Math.PI - .15); faceCtx.stroke();
-  const faceTexture = new THREE.CanvasTexture(face); faceTexture.colorSpace = THREE.SRGBColorSpace;
-  const headPrint = new THREE.Mesh(new THREE.CylinderGeometry(5.72, 5.72, 5.6, 32, 1, true, -.85, 1.7), new THREE.MeshBasicMaterial({ map: faceTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  headPrint.position.set(0, 20.4, 6); world.add(headPrint);
-  sign('创想世界', 0, 28.5, 6, C.blue);
 
   // Castle walls have visible staggered joints, crenellations and tiered roofs.
   const castle = bricks.at(54, .55, -32);
@@ -109,46 +83,6 @@ export function createOuterAttractions() {
   rotor.finish();
   updates.push((t) => { rotation.rotation.z = t * .00009; cabins.forEach(cab => { cab.rotation.z = -rotation.rotation.z; }); });
   sign('欢乐摩天轮', wheelX, 34, wheelZ, C.red);
-
-  // A pair of red rails, individual sleepers and modular studded support pylons.
-  const track = new THREE.CatmullRomCurve3([
-    V(-43, 5, -9), V(-36, 8, -20), V(-22, 21, -24), V(-9, 15, -18),
-    V(-10, 6, -4), V(-20, 4.5, 4), V(-35, 5, 4),
-  ], true, 'catmullrom', .45);
-  const tangentSide = (u: number) => new THREE.Vector3().crossVectors(track.getTangentAt(u), V(0, 1, 0)).normalize();
-  for (let rail = -1; rail <= 1; rail += 2) {
-    const points = Array.from({ length: 161 }, (_, i) => track.getPointAt(i / 160).addScaledVector(tangentSide(i / 160), rail * .9));
-    const curve = new THREE.CatmullRomCurve3(points, true);
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 200, .25, 8, true), new THREE.MeshPhysicalMaterial({ color: C.red, roughness: .25, clearcoat: .4 }));
-    mesh.castShadow = true; mesh.receiveShadow = true; world.add(mesh);
-  }
-  for (let i = 0; i < 90; i++) {
-    const u = i / 90, p = track.getPointAt(u), side = tangentSide(u);
-    bricks.beam(p.clone().addScaledVector(side, -1.3), p.clone().addScaledVector(side, 1.3), .38, .4, C.red);
-  }
-  for (let i = 0; i < 17; i++) {
-    const p = track.getPointAt(i / 17);
-    bricks.brick(p.x, .3, p.z, 2, 2, C.gray, .6);
-    for (let y = .9; y < p.y - .4; y += H) {
-      bricks.brick(p.x, y, p.z, 1, 1, i % 2 ? C.yellow : C.blue, Math.min(H, p.y - .4 - y), false);
-    }
-  }
-  for (let i = 0; i < 3; i++) {
-    const group = new THREE.Group(); world.add(group);
-    const train = new Bricks(group);
-    train.brick(0, .35, 0, 2, 2, i === 0 ? C.yellow : C.red, .8);
-    train.box(-1.7, 1.15, 0, .5, 1.1, 3.5, C.yellow);
-    train.box(1.7, 1.15, 0, .5, 1.1, 3.5, C.yellow);
-    train.box(0, 1.15, -1.3, 2.7, 1.2, .4, C.red);
-    train.cylinder(0, 1.5, -.2, .52, .7, C.yellow);
-    train.finish();
-    updates.push(t => {
-      const u = ((t * .000035 - i * .035) % 1 + 1) % 1;
-      group.position.copy(track.getPointAt(u));
-      group.quaternion.setFromUnitVectors(V(0, 0, 1), track.getTangentAt(u));
-    });
-  }
-  sign('极速飞车', -23, 27, -22, C.red);
 
   // Water is made from glossy blue tiles inside a brick-built pool.
   const pool = bricks.at(24, .55, -32);
