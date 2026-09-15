@@ -5,6 +5,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X } from 'lucide';
 import { createPark, PARK_BOUNDS } from './park';
 import { ENTRANCE_LAYOUT } from './layout';
+import { BACK_PLAZA } from './back-plaza';
+import { ATTRACTIONS_OFFSET_Z } from './outer-attractions';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -85,17 +87,30 @@ const streetTarget = V(0, 9, 23);
 const streetPosition = () => streetTarget.clone().add(V(10, 60, 85).multiplyScalar(Math.max(.8, 1.7 / camera.aspect)));
 const hotelTarget = V(29, 11, 20);
 const hotelPosition = () => hotelTarget.clone().add(V(12, 43, 74).multiplyScalar(Math.max(.85, 1.45 / camera.aspect)));
+const plazaTarget = V(...BACK_PLAZA.center);
+const plazaPosition = () => plazaTarget.clone().add(V(45, 100, 90).multiplyScalar(Math.max(1, 1.7 / camera.aspect)));
+const theaterTarget = V(...BACK_PLAZA.theater);
+const theaterPosition = () => theaterTarget.clone().add(V(36, 37, 29).multiplyScalar(Math.max(.9, 1.4 / camera.aspect)));
+const carouselTarget = V(...BACK_PLAZA.carousel);
+const carouselPosition = () => carouselTarget.clone().add(V(38, 34, 14).multiplyScalar(Math.max(.95, 1.18 / camera.aspect)));
+const lakeTarget = V(...BACK_PLAZA.lake);
+const lakePosition = () => lakeTarget.clone().add(V(22, 44, 41).multiplyScalar(Math.max(.9, 1.4 / camera.aspect)));
+const outer = (x: number, y: number, z: number) => V(x, y, z + ATTRACTIONS_OFFSET_Z);
 const landmarks: Landmark[] = [
   { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: overviewTarget },
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
   { id: 'street', name: '积木街道', text: '青绿屋顶下，蓝白窗格连成一整条积木街道。穿过底层通道，看看彩色小屋与一旁的乐高乐园酒店。', position: streetPosition, lookAt: streetTarget },
-  { id: 'hotel', name: '乐高乐园酒店', text: '红黄条纹塔柱、紫白客房长廊和彩色尖顶围起屋顶水池，门前的小亭子立在缤纷积木上。', position: hotelPosition, lookAt: hotelTarget },
-  { id: 'creative', name: '创想世界', text: '彩色积木层层交错，巨大的黄色笑脸正向每一位小小探险家打招呼。', position: V(28, 30, 44), lookAt: V(0, 12, 6) },
-  { id: 'coaster', name: '极速飞车', text: '红色双轨、积木支柱和串联小火车，拼出一段起伏的欢乐旅程。', position: V(-2, 30, 17), lookAt: V(-24, 10, -12) },
-  { id: 'castle', name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: V(84, 30, -1), lookAt: V(54, 8, -32) },
-  { id: 'wheel', name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: V(-28, 27, 5), lookAt: V(-51, 16, -30) },
-  { id: 'water', name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: V(46, 29, -5), lookAt: V(24, 5, -32) },
-  { id: 'adventure', name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: V(106, 25, 16), lookAt: V(78, 6, -8) },
+  { id: 'hotel', name: '乐高乐园酒店', text: '红黄条纹塔柱连着斜向延伸的紫白客房长廊，后方庭院里有水池、棕榈树和蓝色遮阳棚。', position: hotelPosition, lookAt: hotelTarget },
+  { id: 'plaza', name: '奇趣积木城', text: '穿过积木街道，剧场、旋转木马和粉色小楼围绕广场展开。沿着彩色铺地，走到湖畔的喷泉旁。', position: plazaPosition, lookAt: plazaTarget },
+  { id: 'theater', name: '积木剧场', text: '青绿外墙围起紫色舞台，三面黄色阶梯座席朝向舞台中央，灯光下的小人们正等待演出开始。', position: theaterPosition, lookAt: theaterTarget },
+  { id: 'carousel', name: '旋转积木派对', text: '蓝黄条纹顶下，彩色木马缓缓旋转。登上浅绿色台阶，开启一场轻快的积木派对。', position: carouselPosition, lookAt: carouselTarget },
+  { id: 'lake', name: '湖畔广场', text: '红色 LEGO 圆形广场连着绿树环绕的湖岸，扇形水花、缤纷遮阳棚和小径点缀其间。', position: lakePosition, lookAt: lakeTarget },
+  { id: 'creative', name: '创想世界', text: '彩色积木层层交错，巨大的黄色笑脸正向每一位小小探险家打招呼。', position: outer(28, 30, 44), lookAt: outer(0, 12, 6) },
+  { id: 'coaster', name: '极速飞车', text: '红色双轨、积木支柱和串联小火车，拼出一段起伏的欢乐旅程。', position: outer(-2, 30, 17), lookAt: outer(-24, 10, -12) },
+  { id: 'castle', name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: outer(84, 30, -1), lookAt: outer(54, 8, -32) },
+  { id: 'wheel', name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: outer(-28, 27, 5), lookAt: outer(-51, 16, -30) },
+  { id: 'water', name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: outer(46, 29, -5), lookAt: outer(24, 5, -32) },
+  { id: 'adventure', name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: outer(106, 25, 16), lookAt: outer(78, 6, -8) },
 ];
 function landmarkPosition(index: number) {
   const position = landmarks[index].position;

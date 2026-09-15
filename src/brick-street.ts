@@ -140,12 +140,6 @@ export function createBrickStreet() {
   street.box(-50.9, 0, 29, .5, 11.7, 5.8, C.yellow);
   label('积木街道', -29, 10.25, 33.4, 18.7, '#ef8724');
 
-  // The rear extension has a grey-rimmed lime roof, as in the top-left of the reference.
-  street.box(-36, .15, 12.4, 17, 8.8, 11.2, C.white);
-  street.box(-36, 8.95, 12.4, 17.6, .48, 11.8, '#aeb5a7');
-  street.box(-36, 9.44, 12.4, 15.5, .12, 9.7, C.lime);
-  for (const x of [-42.3, -29.7]) street.box(x, 9.56, 12.4, .5, .25, 9.7, C.green);
-
   // The purple wing fans out from the aqua-capped corner of the warm front block.
   const hotel = bricks.at(0, 0, 0);
   hotel.box(17.5, .13, 25, 27, 13.9, 14, C.white);
@@ -153,6 +147,21 @@ export function createBrickStreet() {
   hotel.box(18, 14.03, 25, 28, .4, 14.4, C.cream);
   hotel.box(24, 14.03, 13.5, 18.4, .4, 9.4, C.cream);
   for (let row = 0; row < 7; row++) for (let col = 0; col < 14; col++) panel(hotel, 5.2 + col * 1.84, 1.45 + row * 1.69, 32.11, C.white, 1.74);
+  // Courtyard-facing windows continue across the front block and its rear projection.
+  const hotelRear = hotel.at(17.5, 0, 17.88, Math.PI);
+  const courtyardRear = hotel.at(24, 0, 8.88, Math.PI);
+  const courtyardSide = hotel.at(14.88, 0, 13.5, -Math.PI / 2);
+  for (let row = 0; row < 7; row++) {
+    for (let col = 0; col < 14; col++) {
+      const x = -12.3 + col * 1.84;
+      if (17.5 - x < 14.8) panel(hotelRear, x, 1.45 + row * 1.69, 0, row === 3 ? C.mint : C.white, 1.74);
+    }
+    for (let col = 0; col < 9; col++) panel(courtyardRear, -7.36 + col * 1.84, 1.45 + row * 1.69, 0,
+      col < 2 ? C.lilac : col === 5 && row > 1 && row < 6 ? C.mint : C.white, 1.74);
+    for (let col = 0; col < 5; col++) panel(courtyardSide, -3.48 + col * 1.74, 1.45 + row * 1.69, 0, row === 3 ? C.mint : C.white, 1.64);
+  }
+  hotel.box(24, .15, 8.8, 17.5, 1.16, .2, C.lemon);
+  hotel.box(24, 13.32, 8.78, 18.1, .42, .25, C.mint);
   for (let i = 0; i < 10; i++) hotel.box(5.5 + i * 2.54, .2, 32.15, 2.45, 2.3, .3, [C.yellow, C.orange, C.red, C.lime, C.white][i % 5]);
   hotel.box(17.5, 3, 32.26, 26.9, .55, .4, C.mint);
   // Oversized red, purple and lemon window fields punctuate the smaller white grid.
@@ -262,17 +271,6 @@ export function createBrickStreet() {
   statue.cylinder(0, 3.6, 0, .3, .18, C.orange);
   for (const x of [-.9, .9]) statue.box(x, 1.3, 0, .42, 1.35, .58, '#bd771c');
   label('乐高乐园酒店', 15, 22.15, 35, 21.5, '#f3d431', '#151f1e', '#344931');
-
-  // Turquoise pool and pale coping tucked into the hotel's roof terrace.
-  const pool = new THREE.Shape();
-  pool.moveTo(-3.15, -2.5); pool.bezierCurveTo(-3.85, -6.25, 3.85, -6.25, 3.15, -2.5);
-  pool.bezierCurveTo(2.4, -.5, 3.8, 1, 3.5, 3.35); pool.bezierCurveTo(3.2, 6, -3.4, 6, -3.5, 3.3);
-  pool.bezierCurveTo(-3.8, .9, -2.4, -.7, -3.15, -2.5); pool.closePath();
-  const coping = mesh('Pool coping', new THREE.ShapeGeometry(pool, 32), '#edf2c3', 23.4, 14.58, 12.8);
-  coping.rotation.x = -Math.PI / 2; coping.scale.set(1.16, 1.13, 1);
-  const water = mesh('Aqua rooftop pool', new THREE.ShapeGeometry(pool, 32), '#63e0d7', 23.4, 14.61, 12.8);
-  water.rotation.x = -Math.PI / 2;
-  for (const [x, z] of [[20.9, 10.4], [25.2, 10.8], [22.5, 14.9], [25.1, 15.8]]) hotel.box(x, 14.64, z, 1.6, .02, .22, '#a3f3e7');
 
   // Low blue-roof shop on the left, topped with oversized red and green toy bricks.
   const shop = bricks.at(-38, 0, 39.4);
