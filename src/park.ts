@@ -7,10 +7,11 @@ import { createOuterAttractions } from './outer-attractions';
 import { createBackPlaza } from './back-plaza';
 import { createCreativeWorld } from './creative-world';
 import { createLakefront } from './lakefront';
+import { createRestaurantWharf } from './restaurant-wharf';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
-export const PARK_BOUNDS = { minX: -122, maxX: 122, minZ: -266, maxZ: 62 } as const;
+export const PARK_BOUNDS = { minX: -146, maxX: 122, minZ: -266, maxZ: 62 } as const;
 
 export function createPark(): Park {
   const world = new THREE.Group();
@@ -55,7 +56,9 @@ export function createPark(): Park {
   // Continue the peach centre strip from the gate forecourt to the covered passage.
   bricks.box(axisX, .64, (streetFrontZ + gateZ - 12) / 2, 8, .035, gateZ - 12 - streetFrontZ, '#f6cdb4');
   pave([[60, 24], [69, 2], [67, -38], [96, -78], [96, -144], [80, -185], [78, -199]]);
-  pave([[-69, 18], [-76, -13], [-72, -58], [-85, -91], [-85, -158], [-70, -199], [-48, -245], [-9, -253], [38, -248], [77, -227], [82, -204], [54, -192], [24, -201], [0, -189]]);
+  pave([[-69, 18], [-64, 4], [-65, -12]]);
+  pave([[-69, 18], [-87, 11], [-108, 8], [-124, 5]]);
+  pave([[-85, -157], [-85, -177], [-70, -199], [-48, -245], [-9, -253], [38, -248], [77, -227], [82, -204], [54, -192], [24, -201], [0, -189]]);
   pave([[-65, -197], [-24, -194], [0, -189], [35, -198], [67, -189]]);
 
   world.add(createEntrance());
@@ -64,8 +67,9 @@ export function createPark(): Park {
   const plaza = createBackPlaza();
   const creative = createCreativeWorld();
   const lakefront = createLakefront();
-  world.add(outer.world, plaza.world, creative.world, lakefront.world);
-  updates.push(outer.update, plaza.update, creative.update, lakefront.update);
+  const restaurantWharf = createRestaurantWharf();
+  world.add(outer.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world);
+  updates.push(outer.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update);
 
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .35, z, 0, scale);
@@ -82,7 +86,7 @@ export function createPark(): Park {
     }
   }
   const treePoints = [
-    [-66, -47], [-66, -34], [-66, -19], [-66, 0], [-64, 20], [-59, 40], [-54, 51],
+    [-64, 20], [-59, 40], [-54, 51],
     [-40, -53], [-25, -53], [-9, -53], [10, -54], [28, -54], [46, -51], [65, -44],
     [69, -22], [93, 0], [68, 21], [67, 43], [59, 53], [43, 52], [41, 45], [34, 56],
     [-58, 27], [16, 57], [8, 12], [62, 9], [17, -16], [38, -48], [-8, -34],
@@ -111,13 +115,13 @@ export function createPark(): Park {
   visitors.filter(([x, z]) => z >= 18 || x < -65 || x > 70).forEach(([x, z], i) => minifigure(x, z, [C.red, C.orange, C.white, C.pink, C.green][i % 5], i * 2.4, z >= 20 ? .36 : i % 5 === 0 ? .65 : .8));
 
   // Toy benches, lampposts, flower beds, and large loose 2x4 bricks by the entrance.
-  for (const [x, z] of [[-71,-6],[72,-18],[-29,44],[49,44]]) {
+  for (const [x, z] of [[-64,2],[72,-18],[-29,44],[49,44]]) {
     const bench = bricks.at(x, .55, z, Math.PI / 2);
     bench.brick(0, 0, 0, 2, 1, C.black, .8, false);
     bench.brick(0, .8, 0, 3, 1, C.orange, .6);
     bench.brick(0, 1.4, -.7, 3, 1, C.orange, .8);
   }
-  for (const [x, z] of [[-27,44],[39,37],[-71,-33],[70,-43],[-54,22],[60,17],[91,-86]]) {
+  for (const [x, z] of [[-27,44],[39,37],[70,-43],[-54,22],[60,17],[91,-86]]) {
     bricks.brick(x, .4, z, 1, 1, C.gray, .8);
     bricks.cylinder(x, 1.2, z, .18, 5.6, C.black);
     bricks.brick(x, 6.8, z, 1, 1, C.yellow, .8);

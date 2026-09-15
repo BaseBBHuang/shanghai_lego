@@ -9,6 +9,7 @@ import { BACK_PLAZA } from './back-plaza';
 import { ATTRACTIONS_OFFSET_Z } from './outer-attractions';
 import { CREATIVE_WORLD, OBSERVATION_TOWER } from './creative-world';
 import { LAKEFRONT } from './lakefront';
+import { RESTAURANT_WHARF } from './restaurant-wharf';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -81,7 +82,7 @@ const keys = new Set<string>();
 let firstPerson = false;
 let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
-const overviewTarget = V(0, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
+const overviewTarget = V((PARK_BOUNDS.minX + PARK_BOUNDS.maxX) / 2, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
 const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.6, 1.7 / camera.aspect)));
 const entranceTarget = V(ENTRANCE_LAYOUT.axisX, 5, 40);
 const entrancePosition = () => entranceTarget.clone().add(V(0, 49, 64).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
@@ -92,11 +93,15 @@ const hotelPosition = () => hotelTarget.clone().add(V(12, 43, 74).multiplyScalar
 const plazaTarget = V(...BACK_PLAZA.center);
 const plazaPosition = () => plazaTarget.clone().add(V(45, 100, 90).multiplyScalar(Math.max(1, 1.7 / camera.aspect)));
 const theaterTarget = V(...BACK_PLAZA.theater);
-const theaterPosition = () => theaterTarget.clone().add(V(36, 37, 29).multiplyScalar(Math.max(.9, 1.4 / camera.aspect)));
+const theaterPosition = () => theaterTarget.clone().add(V(32, 39, 33).multiplyScalar(Math.max(.9, 1.4 / camera.aspect)));
 const carouselTarget = V(...BACK_PLAZA.carousel);
 const carouselPosition = () => carouselTarget.clone().add(V(38, 34, 14).multiplyScalar(Math.max(.95, 1.18 / camera.aspect)));
 const lakeTarget = V(...LAKEFRONT.center);
 const lakePosition = () => lakeTarget.clone().add(V(6, 63, 76).multiplyScalar(Math.max(1.12, 1.1 / camera.aspect)));
+const restaurantTarget = V(...RESTAURANT_WHARF.restaurantTarget);
+const restaurantPosition = () => restaurantTarget.clone().add(V(11, 60, 84).multiplyScalar(Math.max(1.1, 1.4 / camera.aspect)));
+const wharfTarget = V(...RESTAURANT_WHARF.wharfTarget);
+const wharfPosition = () => wharfTarget.clone().add(V(-13, 36, 47).multiplyScalar(Math.max(1, 1.1 / camera.aspect)));
 const outer = (x: number, y: number, z: number) => V(x, y, z + ATTRACTIONS_OFFSET_Z);
 const creativeTarget = V(CREATIVE_WORLD.x, 11, CREATIVE_WORLD.z);
 const creativePosition = () => creativeTarget.clone().add(V(26, 94, 126).multiplyScalar(Math.max(1.1, 1.35 / camera.aspect)));
@@ -113,6 +118,8 @@ const landmarks: Landmark[] = [
   { id: 'theater', name: '积木剧场', text: '青绿外墙围起紫色舞台，三面黄色阶梯座席朝向舞台中央，灯光下的小人们正等待演出开始。', position: theaterPosition, lookAt: theaterTarget },
   { id: 'carousel', name: '旋转积木派对', text: '蓝黄条纹顶下，彩色木马缓缓旋转。登上浅绿色台阶，开启一场轻快的积木派对。', position: carouselPosition, lookAt: carouselTarget },
   { id: 'lake', name: '湖畔广场', text: '白色拱桥从创想世界入口斜跨湖湾，红绿游船停留在扇形喷泉前。沿着彩色遮阳棚和弧形林荫步道，走到红色 LEGO 圆形广场。', position: lakePosition, lookAt: lakeTarget },
+  { id: 'restaurant', name: '鳄鱼厨师餐厅', text: '白帽鳄鱼举着餐具迎接来客，尖拱小窗围绕绿色餐厅。浅色平顶嵌在红边之中，彩砖步道连接剧场、树林与河畔码头。', position: restaurantPosition, lookAt: restaurantTarget },
+  { id: 'wharf', name: '乐高乐园游船', text: '蓝、橙、绿三层棚顶沿河展开，穿过红色门架，沿栏杆走向登船处。彩色积木雕塑与橙色门柱守在林荫路旁。', position: wharfPosition, lookAt: wharfTarget },
   { id: 'creative', name: '创想世界', text: '红帽小人守在展馆入口，巨型彩色积木围起宽阔的绿色屋顶。红色飞车轨道绕过两侧，白色步桥连接湖畔广场。', position: creativePosition, lookAt: creativeTarget },
   { id: 'coaster', name: '乐高大飞车', text: '红色双轨绕着创想世界起伏盘旋，彩色列车穿过高弯与回环，沿河岸驶向下一段旅程。', position: coasterPosition, lookAt: coasterTarget },
   { id: 'observation', name: '乐高乐园观光塔', text: '彩色积木拼成细长塔身，环形观景舱缓缓升降、旋转，从高处俯瞰展馆、河道与整个乐园。', position: observationPosition, lookAt: observationTarget },

@@ -3,6 +3,7 @@ import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import letteringFont from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { Bricks } from './bricks';
+import { THEATER_LAYOUT, overlapsTheater } from './layout';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const C = {
@@ -13,7 +14,7 @@ const C = {
 };
 
 export const BACK_PLAZA = {
-  center: [-7, 4, -19], theater: [-45, 5, -25], carousel: [22, 7, -20],
+  center: [-7, 4, -19], theater: [THEATER_LAYOUT.x, 5, THEATER_LAYOUT.z], carousel: [22, 7, -20],
 } as const;
 
 /** The open theatre, circular plaza and carousel behind the first street frontage. */
@@ -111,13 +112,19 @@ export function createBackPlaza() {
   }
 
   // Open theatre: chamfered green shell, purple stage and three banks of yellow seating.
-  const theater = new THREE.Group(); theater.name = 'Open theatre'; theater.position.set(-45, 0, -25); theater.rotation.y = Math.PI / 2 - .12; world.add(theater);
+  const theater = new THREE.Group(); theater.name = 'Open theatre'; theater.position.set(THEATER_LAYOUT.x, 0, THEATER_LAYOUT.z); theater.rotation.y = THEATER_LAYOUT.yaw; theater.scale.setScalar(THEATER_LAYOUT.scale); world.add(theater);
   const t = new Bricks(theater);
   const footprint = [[-17, -13], [17, -13], [17, 7], [11, 14], [-11, 14], [-17, 7]];
   slab('Theatre foundation', footprint, .13, .55, C.lilac, theater);
   slab('Purple auditorium floor', footprint.map(([x, z]) => [x * .95, z * .95]), .68, .18, '#b9a2d0', theater);
   t.box(0, .68, -12.65, 34, 10.8, .8, C.teal);
   t.box(0, 1.3, -12.16, 31.5, 9.7, .15, '#e3ded0');
+  // The stage-side exterior is the purple pixel wall visible beside the restaurant.
+  t.box(0,.8,-13.09,33.2,8.1,.12,C.violet);
+  for(let row=0;row<5;row++)for(let col=0;col<18;col++) {
+    if((row*7+col*3)%5>1)continue;
+    t.box(-15.5+col*1.82,1.1+row*1.5,-13.17,1.05,.4,.06,(row+col)%4?C.lilac:C.pink);
+  }
   for (const x of [-16.65, 16.65]) {
     t.box(x, .68, -3, .8, 9.4, 19.5, C.teal);
     t.box(x - Math.sign(x) * .46, 1.3, -3, .16, 8.5, 18.8, '#e5decf');
@@ -185,6 +192,8 @@ export function createBackPlaza() {
   t.box(0, 7.1, 13.8, 21.7, 3.15, .45, C.purple);
   t.box(0, 10.25, 13.8, 22, .3, .75, C.aqua);
   raisedText('THEATER', 18, C.white, 0, 7.65, 14.1, theater);
+  const innerSign = new THREE.Group(); innerSign.name='Theatre auditorium-facing sign'; innerSign.position.set(0,7.65,13.5); innerSign.rotation.y=Math.PI; theater.add(innerSign);
+  raisedText('THEATER',18,C.white,0,0,0,innerSign);
   for (const x of [-9.8, 9.8]) t.box(x, .68, 15.1, .22, 5.8, .22, C.purple);
   t.finish();
 
@@ -366,13 +375,16 @@ export function createBackPlaza() {
 
   // Trees enclose the attractions while leaving the central path and building entrances clear.
   for (const [x,z,scale] of [[-64,-39,1.1],[-66,-26,1.25],[-66,-12,1],[-55,-47,1.15],[-43,-47,1.1],[-30,-45,.9],[-19,-43,.9],[-14,-40,.85],[-9,-38,.8],[1,-38,.9],[35,-42,.95],[40,-48,1.1],[57,-50,1.1],[61,-37,1.2],[60,-24,1.15],[52,-14,1],[49,-4,.9],[8,-11,.8],[22,-5,.8],[35,-11,.8],[-26,-5,.85],[-23,6,.75],[-3,6,.75],[-8,-15,.65],[-58,-5,.85],[-53,1,.75],[-61,-48,1],[-57,-52,1.15],[-51,-50,.9],[-13,-45,.8],[-8,-41,.9],[38,-44,.9],[60,-46,.8]]) {
+    if ((x < -60 && z < -20) || (x < -42 && z < -43) || overlapsTheater(x,z,1.8)) continue;
     if (z < -31 && x > -35 && x < 42) continue;
     tree(x,z,scale,Math.round(x+z)%3===0);
   }
-  for (const [x,z,yaw] of [[-23,-19,Math.PI/2],[-7,-9,0],[-49,-8,0]]) canopy(x,z,yaw);
+  for (const [x,z,yaw] of [[-20,-22,Math.PI/2],[-7,-9,0],[-55,-7,.5]]) {
+    if (!overlapsTheater(x,z,2)) canopy(x,z,yaw);
+  }
   for (const [i, x, z] of [[0,-19,8],[1,-17,2],[2,-20,-6],[3,-12,-13],[4,-1,-15],[5,6,-25],[6,13,-7],[7,19,-3],[8,26,-3],[9,37,-35],[10,45,-11],[11,53,-29],[12,-27,-11],[13,-44,-8],[14,-31,-7],[15,-21,-33],[16,-17,-54],[17,35,-58],[18,-3,-42],[19,4,-74],[20,-58,-43],[21,59,-16],[22,23,7],[23,28,-7],[24,-16,14]]) {
     if (z < -31 && x > -35 && x < 42) continue;
-    person(bricks,x,.17,z,[C.red,C.blue,C.white,C.pink,C.yellow][i%5],i*1.7);
+    if (!overlapsTheater(x,z,.5)) person(bricks,x,.17,z,[C.red,C.blue,C.white,C.pink,C.yellow][i%5],i*1.7);
   }
   bricks.finish();
   return { world, update: (time: number) => {

@@ -16,6 +16,16 @@ const C = {
 export const CREATIVE_WORLD = { x: 0, z: -111, width: 66, depth: 56, height: 18.6 } as const;
 export const OBSERVATION_TOWER = { x: 64, z: 23, height: 63.6 } as const;
 
+/** Shared centreline keeps the river, moving boats and outer-bank paths aligned. */
+export function createCreativeRiverCurve() {
+  const river = new THREE.CatmullRomCurve3([
+    V(-69,0,32),V(-73,0,4),V(-68,0,-32),V(-53,0,-70),V(-22,0,-78),V(25,0,-76),
+    V(64,0,-58),V(74,0,-29),V(80,0,3),V(81,0,30),V(49,0,47),V(0,0,44),V(-34,0,44),
+  ],true,'catmullrom',.45);
+  river.arcLengthDivisions = 900;
+  return river;
+}
+
 /** The green-roofed exhibit hall and surrounding rides in the two reference views. */
 export function createCreativeWorld() {
   const world = new THREE.Group(); world.name = 'LEGOLAND Creative World';
@@ -70,11 +80,7 @@ export function createCreativeWorld() {
   }
 
   // The lawn follows the inner riverbank so no baseplate studs show through the shore.
-  const river=new THREE.CatmullRomCurve3([
-    V(-69,0,32),V(-73,0,4),V(-68,0,-32),V(-53,0,-70),V(-22,0,-78),V(25,0,-76),
-    V(64,0,-58),V(74,0,-29),V(80,0,3),V(81,0,30),V(49,0,47),V(0,0,44),V(-34,0,44),
-  ],true,'catmullrom',.45);
-  river.arcLengthDivisions=900;
+  const river=createCreativeRiverCurve();
   const shore=Array.from({length:240},(_,i)=>{
     const u=i/240,p=river.getPointAt(u),inward=V().crossVectors(river.getTangentAt(u),V(0,1,0)).normalize();
     p.addScaledVector(inward,4.8);return [p.x,p.z];

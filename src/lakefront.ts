@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Bricks } from './bricks';
+import { overlapsTheater } from './layout';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = {
@@ -58,6 +59,7 @@ export function createLakefront() {
     for (const dx of [-.86,.86]) p.box(dx,1.24,.1,.38,1,.46,color);
   }
   function tree(x: number,z: number,scale = 1,conifer = false) {
+    if (overlapsTheater(x,z,1.5*scale)) return;
     const group = new THREE.Group(); group.name = conifer ? 'Lakefront cypress' : 'Lakefront broadleaf tree'; group.position.set(x,.32,z); group.scale.setScalar(scale); world.add(group);
     const b = new Bricks(group); b.cylinder(0,0,0,.16,2.6,'#a59560');
     if (conifer) {
@@ -134,7 +136,7 @@ export function createLakefront() {
   const roundel=new THREE.Mesh(new THREE.PlaneGeometry(11,5.5),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false}));
   roundel.name='LEGO plaza roundel';roundel.position.set(-5,.389,-27);roundel.rotation.x=-Math.PI/2;world.add(roundel);
   canopy('West lakeside pastel canopy',-34,-50,.53);
-  canopy('Southwest lakeside pastel canopy',-27,-39,.58);
+  canopy('Southwest lakeside pastel canopy',-22,-39,.58);
 
   // The slim colorful activity strip sits between two long shelters on the east shore.
   const play=new THREE.Group();play.name='Lakeside colorful activity court';play.position.set(30,.33,-43);play.rotation.y=-.18;world.add(play);
