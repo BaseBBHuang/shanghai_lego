@@ -6,7 +6,7 @@ import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X } from 'lucid
 import { createPark } from './park';
 import './style.css';
 
-type Landmark = { name: string; text: string; position: THREE.Vector3; lookAt: THREE.Vector3 };
+type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const app = document.querySelector<HTMLDivElement>('#app')!;
 app.innerHTML = `
@@ -78,18 +78,29 @@ let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
 const overviewPosition = () => V(118, 130, 158).multiplyScalar(Math.max(1, .9 / camera.aspect));
 const entranceTarget = V(0, 2.8, 50);
 const entrancePosition = () => entranceTarget.clone().add(V(1.5, 48, 55).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
+const streetTarget = V(-2, 9, 24);
+const streetPosition = () => streetTarget.clone().add(V(19, 57, 77).multiplyScalar(Math.max(.8, 1.7 / camera.aspect)));
+const hotelTarget = V(26, 11, 22);
+const hotelPosition = () => hotelTarget.clone().add(V(43, 36, 51).multiplyScalar(Math.max(.85, 1.45 / camera.aspect)));
 const landmarks: Landmark[] = [
-  { name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition(), lookAt: V(0, 3, 0) },
-  { name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition(), lookAt: entranceTarget },
-  { name: '创想世界', text: '彩色积木层层交错，巨大的黄色笑脸正向每一位小小探险家打招呼。', position: V(28, 30, 44), lookAt: V(0, 12, 6) },
-  { name: '极速飞车', text: '红色双轨、积木支柱和串联小火车，拼出一段起伏的欢乐旅程。', position: V(-2, 30, 17), lookAt: V(-24, 10, -12) },
-  { name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: V(79, 30, 70), lookAt: V(48, 8, 30) },
-  { name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: V(-28, 27, 5), lookAt: V(-51, 16, -30) },
-  { name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: V(51, 29, -3), lookAt: V(29, 5, -30) },
-  { name: '迷你城市', text: '带凸点的阶梯屋顶、白色窗框和彩色遮阳棚，每栋小楼都值得近看。', position: V(-9, 23, 68), lookAt: V(-30, 6, 38) },
-  { name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: V(82, 25, 16), lookAt: V(54, 6, -8) },
+  { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: V(0, 3, 0) },
+  { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
+  { id: 'street', name: '积木街道', text: '青绿屋顶下，蓝白窗格连成一整条积木街道。穿过底层通道，看看彩色小屋与一旁的乐高乐园酒店。', position: streetPosition, lookAt: streetTarget },
+  { id: 'hotel', name: '乐高乐园酒店', text: '红黄条纹塔柱、紫白客房长廊和彩色尖顶围起屋顶水池，门前的小亭子立在缤纷积木上。', position: hotelPosition, lookAt: hotelTarget },
+  { id: 'creative', name: '创想世界', text: '彩色积木层层交错，巨大的黄色笑脸正向每一位小小探险家打招呼。', position: V(28, 30, 44), lookAt: V(0, 12, 6) },
+  { id: 'coaster', name: '极速飞车', text: '红色双轨、积木支柱和串联小火车，拼出一段起伏的欢乐旅程。', position: V(-2, 30, 17), lookAt: V(-24, 10, -12) },
+  { id: 'castle', name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: V(84, 30, -1), lookAt: V(54, 8, -32) },
+  { id: 'wheel', name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: V(-28, 27, 5), lookAt: V(-51, 16, -30) },
+  { id: 'water', name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: V(46, 29, -5), lookAt: V(24, 5, -32) },
+  { id: 'adventure', name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: V(82, 25, 16), lookAt: V(54, 6, -8) },
 ];
-camera.position.copy(landmarks[1].position); orbit.target.copy(landmarks[1].lookAt); orbit.update();
+function landmarkPosition(index: number) {
+  const position = landmarks[index].position;
+  return typeof position === 'function' ? position() : position.clone();
+}
+const requestedView = new URLSearchParams(location.search).get('view') ?? 'entrance';
+const initialLandmark = Math.max(0, landmarks.findIndex(landmark => landmark.id === requestedView));
+camera.position.copy(landmarkPosition(initialLandmark)); orbit.target.copy(landmarks[initialLandmark].lookAt); orbit.update();
 const places = document.querySelector<HTMLDivElement>('#places')!;
 landmarks.slice(1).forEach((landmark, index) => {
   const button = document.createElement('button'); button.className = 'place-chip'; button.dataset.index = String(index + 1);
@@ -106,7 +117,7 @@ function setLandmark(index: number) {
   document.querySelector('.meter span')!.textContent = `${no} / ${String(landmarks.length).padStart(2, '0')}`;
   document.querySelector<HTMLElement>('.track i')!.style.width = `${(index + 1) / landmarks.length * 100}%`;
   document.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(item => item.classList.toggle('active', Number(item.dataset.index) === index));
-  if (!firstPerson) targetView = { pos: index === 0 ? overviewPosition() : index === 1 ? entrancePosition() : landmark.position.clone(), at: landmark.lookAt.clone() };
+  if (!firstPerson) targetView = { pos: landmarkPosition(index), at: landmark.lookAt.clone() };
 }
 places.addEventListener('click', event => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.place-chip');
@@ -186,11 +197,11 @@ function animate(time = 0) {
 renderer.setAnimationLoop(animate);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
-  if (!firstPerson && activeLandmark <= 1) {
+  if (!firstPerson && typeof landmarks[activeLandmark].position === 'function') {
     targetView = null;
-    camera.position.copy(activeLandmark === 0 ? overviewPosition() : entrancePosition());
+    camera.position.copy(landmarkPosition(activeLandmark));
     orbit.target.copy(landmarks[activeLandmark].lookAt);
     orbit.update();
   }
 });
-setLandmark(1);
+setLandmark(initialLandmark);

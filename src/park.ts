@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Bricks, COURSE as H, palette as C } from './bricks';
 import { createEntrance } from './entrance';
+import { createBrickStreet } from './brick-street';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
@@ -38,7 +39,8 @@ export function createPark(): Park {
       }
     }
   }
-  pave([[0, 58], [0, 41], [0, 25], [0, 18]], 5);
+  pave([[0, 58], [0, 41]], 5);
+  pave([[0, 41], [-10, 38], [-20, 33], [-20, 23], [-16, 16], [0, 18]], 5);
   pave([[0, 30], [-23, 25], [-49, 13], [-58, -12], [-48, -44], [-13, -46], [20, -44], [52, -35], [62, -2], [50, 17], [25, 32], [0, 30]]);
   pave([[0, 22], [15, 11], [11, -7], [0, -11], [-13, -7], [-16, 10], [0, 22]]);
   pave([[0, -11], [0, -29], [0, -45]]);
@@ -64,6 +66,7 @@ export function createPark(): Park {
   }
 
   world.add(createEntrance());
+  world.add(createBrickStreet());
 
   // An iconic yellow minifigure head on a tower of brightly interlocked bricks.
   const tower = bricks.at(0, .55, 6);
@@ -92,7 +95,7 @@ export function createPark(): Park {
   sign('创想世界', 0, 28.5, 6, C.blue);
 
   // Castle walls have visible staggered joints, crenellations and tiered roofs.
-  const castle = bricks.at(48, .55, 30);
+  const castle = bricks.at(54, .55, -32);
   castle.brick(0, 0, 0, 13, 12, C.stone, .8);
   const keep = castle.at(0, .8, -2);
   keep.building(7, 6, 5, [C.stone, C.gray, C.stone, C.stone, C.gray]);
@@ -111,31 +114,7 @@ export function createPark(): Park {
   castle.wall(0, 8, 9, 7, 1, [C.stone]);
   for (const x of [-6, -2, 2, 6]) castle.brick(x, 10.4, 9, 1, 1, C.stone, 1.6);
   castle.brick(0, .8, 12, 3, 3, C.brown, .4, false);
-  sign('积木城堡', 48, 25, 30, C.purple);
-
-  // Facades are courses of 2x4 bricks, with framed toy windows and terraces.
-  function shop(x: number, z: number, color: string, rows: number, roofColor: string, yaw = 0) {
-    const b = bricks.at(x, .55, z, yaw);
-    b.brick(0, 0, 0, 5, 5, C.white, .8);
-    b.at(0, .8, 0).building(4, 4, rows, [color, color, C.white, color, color]);
-    b.roof(5, 5, .8 + rows * H, roofColor);
-    for (let row = 0; row < rows; row++) {
-      for (const px of [-2, 2]) {
-        b.box(px, 1.3 + row * H, 4, 1.65, 1.65, .24, C.white);
-        b.box(px, 1.55 + row * H, 4.15, 1.14, 1.12, .15, C.glass);
-      }
-      b.box(4, 1.3 + row * H, 0, .24, 1.65, 3.1, C.white);
-      b.box(4.15, 1.55 + row * H, 0, .15, 1.12, 2.5, C.glass);
-    }
-    for (let i = 0; i < 4; i++) b.brick(-3 + i * 2, 3.2, 5, 1, 2, i % 2 ? C.white : roofColor, .6);
-    b.box(0, .8, 4.1, 1.7, 2.2, .28, C.navy);
-  }
-  shop(-40, 34, C.red, 4, C.blue);
-  shop(-28, 34, C.yellow, 5, C.red);
-  shop(-16, 34, C.azure, 3, C.yellow);
-  shop(-40, 48, C.blue, 3, C.orange);
-  shop(-31, 48, C.pink, 3, C.purple);
-  sign('迷你城市', -30, 18, 39, C.blue);
+  sign('积木城堡', 54, 25, -32, C.purple);
 
   // Brick-built A-frame, segmented rim, and cabins that stay upright as they turn.
   const wheelX = -51, wheelZ = -30, radius = 13;
@@ -210,7 +189,7 @@ export function createPark(): Park {
   sign('极速飞车', -23, 27, -22, C.red);
 
   // Water is made from glossy blue tiles inside a brick-built pool.
-  const pool = bricks.at(29, .55, -30);
+  const pool = bricks.at(24, .55, -32);
   pool.brick(0, 0, 0, 14, 11, C.white, .8);
   for (let x = -11; x <= 11; x += 2) for (let z = -8; z <= 8; z += 2) {
     pool.brick(x, .8, z, 1, 1, (x + z) % 6 ? C.water : C.azure, .4, false);
@@ -232,7 +211,7 @@ export function createPark(): Park {
     pool.brick(x, 1.2, z, 2, 3, C.red, .5);
     pool.brick(x, 1.7, z - 1, 2, 1, C.white, .8);
   }
-  sign('水上乐园', 29, 19, -30, C.azure);
+  sign('水上乐园', 24, 19, -32, C.azure);
 
   const adventure = bricks.at(54, .55, -8);
   adventure.brick(0, 0, 0, 10, 9, C.sand, .8);
@@ -262,8 +241,8 @@ export function createPark(): Park {
   const treePoints = [
     [-66, -47], [-66, -34], [-66, -19], [-66, 0], [-64, 20], [-59, 40], [-54, 51],
     [-40, -53], [-25, -53], [-9, -53], [10, -54], [28, -54], [46, -51], [65, -44],
-    [69, -22], [69, 0], [68, 21], [67, 43], [59, 53], [43, 52], [29, 43], [34, 56],
-    [-54, 25], [-29, 57], [17, 28], [28, 20], [17, -16], [45, -42], [-8, -34],
+    [69, -22], [69, 0], [68, 21], [67, 43], [59, 53], [43, 52], [41, 45], [34, 56],
+    [-58, 27], [-29, 57], [8, 12], [55, 9], [17, -16], [38, -48], [-8, -34],
     [-33, 51], [32, 49], [38, 58], [-38, 58],
   ];
   treePoints.forEach(([x, z], index) => tree(x, z, .7 + (index % 3) * .15, index % 3 === 0));
@@ -285,23 +264,23 @@ export function createPark(): Park {
     for (const dx of [-.23, .23]) b.box(dx, 3.63, .606, .13, .18, .08, C.black);
     b.box(0, 3.3, .637, .32, .08, .07, C.black);
   }
-  const visitors = [[-4,40],[5,35],[-7,21],[8,22],[0,28],[-14,25],[-22,23],[-43,17],[-49,9],[-55,-8],[-55,-19],[0,-22],[4,-33],[18,-44],[43,-38],[61,-25],[59,4],[36,12],[40,18],[24,33],[4,52],[-4,56],[-3,44],[9,45],[7,55],[-6,55]];
-  visitors.forEach(([x, z], i) => minifigure(x, z, [C.red, C.orange, C.white, C.pink, C.green][i % 5], i * 2.4, z >= 40 && Math.abs(x) < 15 ? .36 : i % 5 === 0 ? .65 : .8));
+  const visitors = [[-4,41],[5,35],[-20,21],[8,16],[-18,28],[-18,25],[-22,23],[-47,16],[-49,9],[-55,-8],[-55,-19],[0,-22],[4,-33],[18,-44],[39.5,-40],[69,-31],[59,4],[49,18],[50,26],[24,34],[4,52],[-4,56],[-3,44],[9,45],[7,55],[-6,55],[-31,35],[-29,37],[18,37],[22,38],[39,35],[40,37],[-17,37],[-14,39],[-46,41],[-47,39]];
+  visitors.forEach(([x, z], i) => minifigure(x, z, [C.red, C.orange, C.white, C.pink, C.green][i % 5], i * 2.4, z >= 20 ? .36 : i % 5 === 0 ? .65 : .8));
 
   // Toy benches, lampposts, flower beds, and large loose 2x4 bricks by the entrance.
-  for (const x of [-8, 8]) for (const z of [24, 35]) {
+  for (const [x, z] of [[-8,12],[8,12],[-29,44],[49,44]]) {
     const bench = bricks.at(x, .55, z, Math.PI / 2);
     bench.brick(0, 0, 0, 2, 1, C.black, .8, false);
     bench.brick(0, .8, 0, 3, 1, C.orange, .6);
     bench.brick(0, 1.4, -.7, 3, 1, C.orange, .8);
   }
-  for (const [x, z] of [[-27,44],[27,44],[-10,17],[12,15],[-42,22],[39,18],[4,-38]]) {
+  for (const [x, z] of [[-27,44],[39,37],[-12,15],[12,15],[-54,22],[50,17],[4,-38]]) {
     bricks.brick(x, .4, z, 1, 1, C.gray, .8);
     bricks.cylinder(x, 1.2, z, .18, 5.6, C.black);
     bricks.brick(x, 6.8, z, 1, 1, C.yellow, .8);
     bricks.brick(x, 7.6, z, 2, 2, C.red, .4);
   }
-  for (const [x, z] of [[25,39],[-30,53],[23,16],[-58,31],[11,-20]]) {
+  for (const [x, z] of [[20,40],[-30,53],[52,4],[-58,31],[11,-20]]) {
     const flower = bricks.at(x, .35, z);
     flower.brick(0, 0, 0, 3, 2, C.lime, .8);
     for (const dx of [-2, 0, 2]) {
