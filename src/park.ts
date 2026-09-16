@@ -10,6 +10,8 @@ import { createLakefront } from './lakefront';
 import { createRestaurantWharf } from './restaurant-wharf';
 import { createLegoCity } from './lego-city';
 
+import { createWaterWorld } from './water-world';
+
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
 export const PARK_BOUNDS = { minX: -254, maxX: 122, minZ: -266, maxZ: 62 } as const;
@@ -70,8 +72,9 @@ export function createPark(): Park {
   const lakefront = createLakefront();
   const restaurantWharf = createRestaurantWharf();
   const city = createLegoCity();
-  world.add(city.world, outer.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world);
-  updates.push(city.update, outer.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update);
+  const waterWorld = createWaterWorld();
+  world.add(city.world, outer.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world, waterWorld.world);
+  updates.push(city.update, outer.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update, waterWorld.update);
 
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .35, z, 0, scale);

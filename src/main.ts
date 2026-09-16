@@ -11,6 +11,7 @@ import { CREATIVE_WORLD, OBSERVATION_TOWER } from './creative-world';
 import { LAKEFRONT } from './lakefront';
 import { RESTAURANT_WHARF } from './restaurant-wharf';
 import { LEGO_CITY } from './lego-city';
+import { WATER_WORLD } from './water-world';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -124,6 +125,7 @@ const rescueTarget = V(...LEGO_CITY.rescue);
 const rescuePosition = () => rescueTarget.clone().add(V(20, 43, 54).multiplyScalar(Math.max(.95, 1.2 / camera.aspect)));
 const landmarks: Landmark[] = [
   { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: overviewTarget },
+  { id: 'heartlake', name: '心湖城与水上乐园', text: '紫色街区连接飞行学院、滑水塔和双池摩托艇。蓝黄秋千与红黄小火车环绕林间步道。', position: () => V(...WATER_WORLD.center).add(V(4,145,100).multiplyScalar(Math.max(.95,1.12/camera.aspect))), lookAt: V(...WATER_WORLD.center) },
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
   { id: 'street', name: '积木街道', text: '青绿屋顶下，蓝白窗格连成一整条积木街道。穿过底层通道，看看彩色小屋与一旁的乐高乐园酒店。', position: streetPosition, lookAt: streetTarget },
   { id: 'hotel', name: '乐高乐园酒店', text: '红黄条纹塔柱连着斜向延伸的紫白客房长廊，后方庭院里有水池、棕榈树和蓝色遮阳棚。', position: hotelPosition, lookAt: hotelTarget },
@@ -149,7 +151,7 @@ function landmarkPosition(index: number) {
   const position = landmarks[index].position;
   return typeof position === 'function' ? position() : position.clone();
 }
-const requestedView = new URLSearchParams(location.search).get('view') ?? 'coast';
+const requestedView = new URLSearchParams(location.search).get('view') ?? 'heartlake';
 const initialLandmark = Math.max(0, landmarks.findIndex(landmark => landmark.id === requestedView));
 camera.position.copy(landmarkPosition(initialLandmark)); orbit.target.copy(landmarks[initialLandmark].lookAt); orbit.update();
 const places = document.querySelector<HTMLDivElement>('#places')!;
