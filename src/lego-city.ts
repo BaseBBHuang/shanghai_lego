@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { Bricks } from './bricks';
+import { CITY_LAYOUT, STATION_PLAZA_LOOP } from './layout';
+import { createCityAcademies } from './city-academies';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const C={cream:'#fff0d2',white:'#f5f4e7',red:'#dc4330',roof:'#cf3625',blue:'#167dbb',navy:'#205689',aqua:'#90d1d7',yellow:'#f5d04d',orange:'#eeb342',green:'#70aa4a',grass:'#9dc352',gray:'#c6c5b4',road:'#bdbbad',asphalt:'#42474b',black:'#253039',pink:'#d67dbd'};
 export const LEGO_CITY={
-  origin:[-143,.55,-59],yaw:Math.PI/2,scale:.86,
+  ...CITY_LAYOUT,
   center:[-129,4,-57],coast:[-134,1,-50],driving:[-143,3,-89],rescue:[-188,5,-32],
 } as const;
 
@@ -79,7 +81,8 @@ export function createLegoCity(){
   // A compact city block encloses the water and practice roads, with a forest on the west.
   slab('City district lawn',[[-94,-83],[57,-85],[100,-65],[100,0],[86,41],[58,44],[45,36],[14,39],[-10,48],[-53,50],[-88,30],[-98,-7]],-.08,.18,C.grass);
   slab('City pedestrian precinct',[[-88,-73],[-50,-77],[55,-76],[94,-55],[93,-7],[80,35],[55,38],[49,19],[26,26],[12,33],[5,40],[-34,47],[-82,30],[-90,-3]],.11,.16,C.cream,world,[lagoon]);
-  const boulevard=new THREE.CatmullRomCurve3([V(-63,0,35),V(-58,0,19),V(-57,0,-10),V(-51.5,0,-24),V(-43,0,-34),V(-21,0,-34),V(9,0,-35),V(23,0,-43),V(40,0,-46),V(58,0,-45)]);
+  const [plazaJoinX,plazaJoinZ]=STATION_PLAZA_LOOP.points[0];
+  const boulevard=new THREE.CatmullRomCurve3([V(-63,0,35),V(-58,0,19),V(-57,0,-10),V(-51.5,0,-24),V(-43,0,-34),V(-21,0,-34),V(9,0,-35),V(23,0,-43),V(40,0,-46),V(plazaJoinX,0,plazaJoinZ)]);
   ribbon('City broad boulevard',boulevard,9.3,.285,C.road);
   const southRoad=new THREE.CatmullRomCurve3([V(-63,0,35),V(-50,0,42),V(-26,0,44),V(-12,0,44),V(-4,0,43)],false,'catmullrom',.15);
   ribbon('Coast guard south boulevard',southRoad,9.3,.285,C.road);
@@ -253,7 +256,7 @@ export function createLegoCity(){
   }
   trafficSign(-2,-9,'stop');trafficSign(0,11,'yield');trafficSign(8,6,'turn');trafficSign(-15,17,'turn');trafficSign(11,-24,'yield');
   for(const [x,z]of[[-3,-7],[15,10],[-10,8],[15,-13]]){d.cylinder(x,.56,z,.06,2.2,C.gray);d.box(x,2.15,z,.35,.9,.25,C.black);for(let i=0;i<3;i++)mesh('Traffic signal',new THREE.CircleGeometry(.09,8),[C.red,C.yellow,C.green][i],x,2.9-i*.25,z+.14,driving);}
-  d.box(20,.5,-17,3,.08,14,C.asphalt);d.finish();
+  d.finish();
   const cars:THREE.Group[]=[];for(let i=0;i<5;i++)cars.push(car('Driving school moving car',[C.red,C.yellow,C.blue,C.white,C.yellow][i],driving,.88));
   updates.push(time=>cars.forEach((g,i)=>{const u=(time*.000021+i/5)%1,p=loop.getPointAt(u),t=loop.getTangentAt(u);g.position.set(p.x,.59,p.z);g.rotation.y=Math.atan2(t.x,t.z);}));
   for(const [x,z]of[[25,-17],[43,-20],[26,1],[42,2],[26,22],[42,20]])tree(x,z,.8,false,.51);
@@ -314,15 +317,10 @@ export function createLegoCity(){
   const wh=new Bricks(westernHall);wh.box(16,.3,10,8,6.5,16,'#e7d7a8');wh.box(16,6.8,10,9,.5,17,C.red);wh.box(16,7.3,10,7,.8,14,C.roof);for(let i=0;i<5;i++)window(wh,12+i*1.6,1.2,18.1,1.1,2.5);wh.box(14,7.5,8,5.4,4.4,5.4,C.cream);wh.box(14,11.9,8,5.8,.3,5.8,'#b39c61');
   mesh('West hall red turret',new THREE.ConeGeometry(4.2,5.2,4),C.roof,14,14.8,8,westernHall).rotation.y=Math.PI/4;
   wh.box(14,8,10.75,2.4,2.5,.1,C.aqua);wh.box(14,8,10.82,.16,2.5,.04,C.white);wh.finish();
-  const town=redRoofHall('LEGO City clock tower hall',37,-67,40,24,0,true);const th=new Bricks(town);
-  th.box(-13,4.5,14,14,.35,5,C.red);for(const x of [-19,-16,-13,-10,-7])th.box(x,.28,16,.18,4.2,.18,C.gray);
-  for(let i=0;i<20;i++)th.cylinder(-19.5+i*.67,4.86,16.3,.065,.05,C.white);
-  for(let i=0;i<10;i++)th.box(-17.5+i*3.85,.7,12.2,2.9,3.6,.08,[C.blue,C.aqua,'#88b979'][i%3]);th.finish();
   // Circular blue fountain and a planted traffic island in front of the clock tower.
   bricks.cylinder(36,.3,-35,5.8,.22,C.blue);bricks.cylinder(36,.52,-35,4.7,.16,C.white);bricks.cylinder(36,.68,-35,4.25,.05,'#78cbdc');
   for(let i=0;i<6;i++){const a=i*Math.PI/3,x=36+Math.sin(a)*3.5,z=-35+Math.cos(a)*3.5;const curve=new THREE.QuadraticBezierCurve3(V(x,.8,z),V((x+36)/2,5,(z-35)/2),V(36,1,-35));const spray=mesh('City fountain water arc',new THREE.TubeGeometry(curve,20,.035,5,false),'#d3f5f4');spray.castShadow=false;}
   bricks.cylinder(36,.72,-35,1.25,1,C.gray);for(const x of [35.2,36.8])person(bricks,x,1.72,-35,C.green,0,.55);
-  slab('City triangular garden island',[[41,-28],[51,-30],[57,-22],[50,-14],[43,-15]],.3,.16,C.green);tree(48,-23,1.2);tree(52,-18,.85,true);
 
   // Mint City Diner, with raised pink lettering and a black-and-white checked base.
   const diner=group('City Diner',-77,-4,-Math.PI/2);const db=new Bricks(diner);
@@ -333,30 +331,14 @@ export function createLegoCity(){
   db.box(0,5.8,5.9,3.6,2.6,.45,'#84c8a7');mesh('City Diner arched sign',new THREE.CircleGeometry(1.8,24),'#84c8a7',0,8.4,5.9,diner);
   db.box(0,6.1,6.16,1.85,2.4,.1,C.roof);label('City Diner pink sign','CITY DINER',14,1.5,0,6.85,6.25,diner,C.pink);db.finish();
 
-  // Orange driving-school reception and open junior circuit, adjacent to the main roads.
-  const school=group('Junior driving school pavilion',66,22,-Math.PI/2);school.scale.set(1.25,1,.75);const sb=new Bricks(school);
-  sb.box(0,.3,0,17.2,.22,25.5,C.gray);
-  for(const x of [-8,8])for(const z of [-11,0,11])sb.box(x,.52,z,.4,5.2,.4,C.orange);
-  sb.box(0,5.72,5.5,18,.3,15,C.orange);sb.box(0,6.02,5.5,17.3,.09,14.3,C.white);
-  sb.box(0,.52,12,16,3.5,.5,'#dec8a0');for(const x of [-5.8,-2,2,5.8])window(sb,x,1,12.3,2.6,2.4);
-  for(const z of [-12,-8,-4]){sb.box(0,5.72,z,18,.3,.4,C.orange);for(const x of [-5,0,5])sb.box(x,5.72,-8,.2,.2,8,C.white);}
-  label('Driving school pavilion sign','驾驶学校',12,1.2,0,4.15,12.32,school,C.navy,C.white);sb.finish();
-  const juniorCurve=new THREE.CatmullRomCurve3([V(-5,0,-10),V(5,0,-10),V(5,0,-4),V(-5,0,-4)],true,'catmullrom',.1);ribbon('Junior driving loop',juniorCurve,1.5,.57,C.asphalt,school);
-  const juniorCar=car('Junior driving car',C.yellow,school,.6);updates.push(time=>{const u=time*.00003%1,p=juniorCurve.getPointAt(u),t=juniorCurve.getTangentAt(u);juniorCar.position.set(p.x,.63,p.z);juniorCar.rotation.y=Math.atan2(t.x,t.z);});
-
-  const station=group('LEGO City railway station',83,-24,-Math.PI/2);const st=new Bricks(station);
-  st.box(0,.3,0,28,.3,13,C.gray);st.box(0,.6,0,27,4.6,11,C.navy);st.box(0,5.2,0,29,.4,13,C.navy);
-  for(const x of [-9,0,9]){st.box(x,5.6,0,8.4,.2,12,C.yellow);st.box(x,.6,5.6,6,2.6,.12,'#9ab9ae');}
-  const roof=new THREE.ConeGeometry(4.2,4.5,4);mesh('Rail station tower roof',roof,'#59615f',0,9.15,0,station).rotation.y=Math.PI/4;st.box(0,5.8,0,4,1.2,4,'#d8c998');label('City station sign','LEGO CITY STATION',22,1,0,4.2,5.7,station,C.yellow);st.finish();
-  const railCurve=new THREE.CatmullRomCurve3([V(95,0,-77),V(94,0,-43),V(94,0,-9),V(94,0,20),V(87,0,38),V(73,0,42)]);
-  for(let i=0;i<100;i++){const u=i/100,n=(i+1)/100,p=railCurve.getPointAt(u),q=railCurve.getPointAt(n),t=railCurve.getTangentAt(u),normal=V(t.z,0,-t.x);for(const side of [-1,1]){const a=p.clone().addScaledVector(normal,side*.66),b=q.clone().addScaledVector(normal,side*.66);a.y=b.y=.6;bricks.beam(a,b,.09,.09,C.navy);}const tie=bricks.at(p.x,.45,p.z,Math.atan2(t.x,t.z));tie.box(0,0,0,1.7,.13,.2,C.green);}
+  const academies=createCityAcademies();world.add(academies.world);updates.push(academies.update);
 
   // The striped city portal belongs between the police station and driving school.
   const portal=group('LEGO City striped street gateway',9,-35),gate=new Bricks(portal);
   for(const x of [-6,6]){const b=gate.at(x,.3,0);b.box(0,0,0,1.7,.4,1.7,C.gray);for(let i=0;i<9;i++)b.cylinder(0,.4+i*.6,0,.28,.6,i%2?C.white:C.red);b.cylinder(0,5.8,0,.4,.25,C.yellow);}
   label('LEGO City entrance banner','乐高城市',11.5,1.65,0,5.4,.3,portal,C.white,C.aqua);gate.finish();
-  for(const [x,z]of[[-52,-15],[-51,7],[-43,34],[-28,37],[-6,38],[9,36],[26,-32],[51,-34],[-48,-31],[-7,-35]])shelter(x,z,x< -50?Math.PI/2:0);
-  for(const [x,z]of[[-54,-22],[-55,0],[-51,27],[-37,40],[-17,41],[5,41],[25,35],[-40,-34],[-15,-35],[11,-35],[30,-43],[53,-39],[60,20]])lamp(x,z);
+  for(const [x,z]of[[-52,-15],[-51,7],[-43,34],[-28,37],[-6,38],[9,36],[26,-32],[45,-29],[-48,-31],[-7,-35]])shelter(x,z,x< -50?Math.PI/2:0);
+  for(const [x,z]of[[-54,-22],[-55,0],[-51,27],[-37,40],[-17,41],[5,41],[25,35],[-40,-34],[-15,-35],[11,-35],[30,-43],[48,-40],[60,20]])lamp(x,z);
   for(let row=0;row<3;row++)for(let i=0;i<31;i++){const x=-87+i*5.6,z=-79-row*3.5;if(row===0&&x>13&&x<61)continue;tree(x,z,.85+(i*3+row)%4*.12,(i+row)%5===0);}
   for(const [x,z]of[[-85,-37],[-88,-22],[-86,13],[-75,28],[-66,41],[-55,48],[-34,49],[-15,49],[27,25],[56,39],[82,36],[62,-57],[5,-76],[-24,-74],[-61,-2],[-60,36]])tree(x,z,.9,(x+z)%3===0);
   const crown=new THREE.IcosahedronGeometry(1,1);

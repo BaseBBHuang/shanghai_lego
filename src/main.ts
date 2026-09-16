@@ -12,6 +12,7 @@ import { LAKEFRONT } from './lakefront';
 import { RESTAURANT_WHARF } from './restaurant-wharf';
 import { LEGO_CITY } from './lego-city';
 import { WATER_WORLD } from './water-world';
+import { CITY_ACADEMIES } from './city-academies';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -123,9 +124,17 @@ const drivingTarget = V(...LEGO_CITY.driving);
 const drivingPosition = () => drivingTarget.clone().add(V(24, 68, 65).multiplyScalar(Math.max(.95, 1.1 / camera.aspect)));
 const rescueTarget = V(...LEGO_CITY.rescue);
 const rescuePosition = () => rescueTarget.clone().add(V(20, 43, 54).multiplyScalar(Math.max(.95, 1.2 / camera.aspect)));
+const stationSquareTarget=V(...CITY_ACADEMIES.center);
+const stationSquarePosition=()=>stationSquareTarget.clone().add(V(105,158,7).multiplyScalar(Math.max(.74,.49/camera.aspect)));
+const architecturePosition=(target:readonly number[],offset:THREE.Vector3,fit=.75)=>()=>V(target[0],target[1],target[2]).add(offset.clone().multiplyScalar(Math.max(.85,fit/camera.aspect)));
 const landmarks: Landmark[] = [
   { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: overviewTarget },
-  { id: 'heartlake', name: '心湖城与水上乐园', text: '紫色街区连接飞行学院、滑水塔和双池摩托艇。蓝黄秋千与红黄小火车环绕林间步道。', position: () => V(...WATER_WORLD.center).add(V(4,145,100).multiplyScalar(Math.max(.95,1.12/camera.aspect))), lookAt: V(...WATER_WORLD.center) },
+  { id: 'station-square', name: '城市火车站广场', text: '黄色平顶站房连接钟楼广场，铁路沿站台通向飞行学院，橙色廊架围合初级驾驶学校。', position:stationSquarePosition, lookAt:stationSquareTarget },
+  { id:'station',name:'乐高城市火车站',text:'深蓝檐口围起三块黄色平顶，黑色双坡钟楼下是开敞柱廊和候车站台。',position:architecturePosition(CITY_ACADEMIES.station,V(33,44,36)),lookAt:V(...CITY_ACADEMIES.station)},
+  { id:'junior-driving',name:'初级驾驶学校',text:'橙色边框围绕浅色屋顶与中庭，黄色小车沿露天练习车道驶过。',position:architecturePosition(CITY_ACADEMIES.junior,V(31,47,20)),lookAt:V(...CITY_ACADEMIES.junior)},
+  { id:'flight',name:'初级飞行学院',text:'白蓝候乘楼与折线雨棚面向林间道路，六架彩色飞机围绕白色中心塔旋转。',position:architecturePosition(WATER_WORLD.flight,V(33,47,12)),lookAt:V(...WATER_WORLD.flight)},
+  { id:'city-hall',name:'城市钟楼街区',text:'红色错层屋顶下，彩色店铺、条纹遮阳棚与尖顶钟楼沿喷泉广场展开。',position:architecturePosition(CITY_ACADEMIES.hall,V(42,50,9)),lookAt:V(...CITY_ACADEMIES.hall)},
+  { id: 'heartlake', name: '心湖城与水上乐园', text: '紫色街区连接飞行学院、滑水塔和双池摩托艇。蓝黄秋千与红黄小火车环绕林间步道。', position: () => V(...WATER_WORLD.center).add(V(100,145,4).multiplyScalar(Math.max(.95,1.12/camera.aspect))), lookAt: V(...WATER_WORLD.center) },
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
   { id: 'street', name: '积木街道', text: '青绿屋顶下，蓝白窗格连成一整条积木街道。穿过底层通道，看看彩色小屋与一旁的乐高乐园酒店。', position: streetPosition, lookAt: streetTarget },
   { id: 'hotel', name: '乐高乐园酒店', text: '红黄条纹塔柱连着斜向延伸的紫白客房长廊，后方庭院里有水池、棕榈树和蓝色遮阳棚。', position: hotelPosition, lookAt: hotelTarget },
@@ -151,7 +160,7 @@ function landmarkPosition(index: number) {
   const position = landmarks[index].position;
   return typeof position === 'function' ? position() : position.clone();
 }
-const requestedView = new URLSearchParams(location.search).get('view') ?? 'heartlake';
+const requestedView = new URLSearchParams(location.search).get('view') ?? 'station-square';
 const initialLandmark = Math.max(0, landmarks.findIndex(landmark => landmark.id === requestedView));
 camera.position.copy(landmarkPosition(initialLandmark)); orbit.target.copy(landmarks[initialLandmark].lookAt); orbit.update();
 const places = document.querySelector<HTMLDivElement>('#places')!;
@@ -162,7 +171,10 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
-  document.querySelector('.experience')!.classList.toggle('coast-view', landmarks[index].id === 'coast' && !firstPerson);
+  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall'].includes(landmarks[index].id);
+  document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
+  const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
+  locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);
   document.querySelector('.experience')!.classList.remove('search-open');
   document.querySelector('#coastSearch')!.setAttribute('aria-expanded','false');
   document.querySelector<HTMLInputElement>('#coastQuery')!.value='';
@@ -192,7 +204,7 @@ document.querySelector('#coastQuery')!.addEventListener('input',event=>{
   const query=(event.target as HTMLInputElement).value.trim();
   places.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(button=>button.hidden=!button.textContent!.includes(query));
 });
-document.querySelector('#coastLocate')!.addEventListener('click',()=>setLandmark(landmarks.findIndex(l=>l.id==='coast')));
+document.querySelector('#coastLocate')!.addEventListener('click',()=>setLandmark(activeLandmark));
 
 function updateModeUI() {
   document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => {
