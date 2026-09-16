@@ -63,12 +63,12 @@ export function createRestaurantWharf() {
   }
   bank.sort((a,b)=>a.point.z-b.point.z);
   const riverEdge=bank.map(({point})=>[point.x,point.z]);
-  // The reference river forks behind the station and curves around the restaurant's
-  // west side. Its east bank encloses the shared forecourt, rather than separating it.
-  const westRiver=new THREE.CatmullRomCurve3([V(-72,0,-88),V(-88,0,-79),V(-104,0,-64),V(-113,0,-42),V(-121,0,-16),V(-133,0,1),V(-140,0,7)]);
+  // Keep the established forecourt outline; the water now ends at the city lagoon.
+  const westBankCurve=new THREE.CatmullRomCurve3([V(-72,0,-88),V(-88,0,-79),V(-104,0,-64),V(-113,0,-42),V(-121,0,-16),V(-133,0,1),V(-140,0,7)]);
+  const westRiver=new THREE.CatmullRomCurve3([V(-72,0,-88),V(-88,0,-79),V(-101,0,-69),V(-108,0,-66.5)]);
   const westBank:number[][]=[];
   for(let i=0;i<=180;i++) {
-    const u=i/180,p=westRiver.getPointAt(u),t=westRiver.getTangentAt(u);
+    const u=i/180,p=westBankCurve.getPointAt(u),t=westBankCurve.getTangentAt(u);
     if(p.x>-83)continue;
     const normal=V(t.z,0,-t.x).normalize();p.addScaledVector(normal,4.85);westBank.push([p.x,p.z]);
   }

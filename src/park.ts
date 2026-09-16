@@ -8,10 +8,11 @@ import { createBackPlaza } from './back-plaza';
 import { createCreativeWorld } from './creative-world';
 import { createLakefront } from './lakefront';
 import { createRestaurantWharf } from './restaurant-wharf';
+import { createLegoCity } from './lego-city';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
-export const PARK_BOUNDS = { minX: -146, maxX: 122, minZ: -266, maxZ: 62 } as const;
+export const PARK_BOUNDS = { minX: -254, maxX: 122, minZ: -266, maxZ: 62 } as const;
 
 export function createPark(): Park {
   const world = new THREE.Group();
@@ -58,7 +59,7 @@ export function createPark(): Park {
   pave([[60, 24], [69, 2], [67, -38], [96, -78], [96, -144], [80, -185], [78, -199]]);
   pave([[-69, 18], [-64, 4], [-65, -12]]);
   pave([[-69, 18], [-87, 11], [-108, 8], [-124, 5]]);
-  pave([[-85, -157], [-85, -177], [-70, -199], [-48, -245], [-9, -253], [38, -248], [77, -227], [82, -204], [54, -192], [24, -201], [0, -189]]);
+  pave([[-88, -164], [-83, -179], [-70, -199], [-48, -245], [-9, -253], [38, -248], [77, -227], [82, -204], [54, -192], [24, -201], [0, -189]]);
   pave([[-65, -197], [-24, -194], [0, -189], [35, -198], [67, -189]]);
 
   world.add(createEntrance());
@@ -68,8 +69,9 @@ export function createPark(): Park {
   const creative = createCreativeWorld();
   const lakefront = createLakefront();
   const restaurantWharf = createRestaurantWharf();
-  world.add(outer.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world);
-  updates.push(outer.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update);
+  const city = createLegoCity();
+  world.add(city.world, outer.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world);
+  updates.push(city.update, outer.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update);
 
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .35, z, 0, scale);

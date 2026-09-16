@@ -10,6 +10,7 @@ import { ATTRACTIONS_OFFSET_Z } from './outer-attractions';
 import { CREATIVE_WORLD, OBSERVATION_TOWER } from './creative-world';
 import { LAKEFRONT } from './lakefront';
 import { RESTAURANT_WHARF } from './restaurant-wharf';
+import { LEGO_CITY } from './lego-city';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -64,7 +65,7 @@ sun.position.set(-105, 220, 130);
 sun.target.position.set(0, 0, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -230, right: 230, top: 230, bottom: -230, near: 1, far: 780 });
+Object.assign(sun.shadow.camera, { left: -310, right: 310, top: 310, bottom: -310, near: 1, far: 780 });
 sun.shadow.bias = -.00015; sun.shadow.normalBias = .04;
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
@@ -83,7 +84,7 @@ let firstPerson = false;
 let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
 const overviewTarget = V((PARK_BOUNDS.minX + PARK_BOUNDS.maxX) / 2, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
-const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.6, 1.7 / camera.aspect)));
+const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.85, 2.1 / camera.aspect)));
 const entranceTarget = V(ENTRANCE_LAYOUT.axisX, 5, 40);
 const entrancePosition = () => entranceTarget.clone().add(V(0, 49, 64).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
 const streetTarget = V(0, 9, 23);
@@ -109,6 +110,14 @@ const coasterTarget = V(-38, 15, CREATIVE_WORLD.z - 4);
 const coasterPosition = () => coasterTarget.clone().add(V(-43, 48, 67).multiplyScalar(Math.max(.9, 1.45 / camera.aspect)));
 const observationTarget = V(OBSERVATION_TOWER.x, 31, CREATIVE_WORLD.z + OBSERVATION_TOWER.z);
 const observationPosition = () => observationTarget.clone().add(V(55, 34, 73).multiplyScalar(Math.max(1.45, .9 / camera.aspect)));
+const cityTarget = V(...LEGO_CITY.center);
+const cityPosition = () => cityTarget.clone().add(V(37, 134, 163).multiplyScalar(Math.max(.98, 1.42 / camera.aspect)));
+const coastTarget = V(...LEGO_CITY.coast);
+const coastPosition = () => coastTarget.clone().add(V(18, 66, 79).multiplyScalar(Math.max(1.05, 1.3 / camera.aspect)));
+const drivingTarget = V(...LEGO_CITY.driving);
+const drivingPosition = () => drivingTarget.clone().add(V(24, 68, 65).multiplyScalar(Math.max(.95, 1.1 / camera.aspect)));
+const rescueTarget = V(...LEGO_CITY.rescue);
+const rescuePosition = () => rescueTarget.clone().add(V(20, 43, 54).multiplyScalar(Math.max(.95, 1.2 / camera.aspect)));
 const landmarks: Landmark[] = [
   { id: 'overview', name: '乐高乐园', text: '在满是凸点的绿色底板上，发现由缤纷砖块拼搭的奇妙角落。', position: overviewPosition, lookAt: overviewTarget },
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
@@ -120,6 +129,10 @@ const landmarks: Landmark[] = [
   { id: 'lake', name: '湖畔广场', text: '白色拱桥从创想世界入口斜跨湖湾，红绿游船停留在扇形喷泉前。沿着彩色遮阳棚和弧形林荫步道，走到红色 LEGO 圆形广场。', position: lakePosition, lookAt: lakeTarget },
   { id: 'restaurant', name: '鳄鱼厨师餐厅', text: '白帽鳄鱼举着餐具迎接来客，尖拱小窗围绕绿色餐厅。浅色平顶嵌在红边之中，彩砖步道连接剧场、树林与河畔码头。', position: restaurantPosition, lookAt: restaurantTarget },
   { id: 'wharf', name: '乐高乐园游船', text: '蓝、橙、绿三层棚顶沿河展开，穿过红色门架，沿栏杆走向登船处。彩色积木雕塑与橙色门柱守在林荫路旁。', position: wharfPosition, lookAt: wharfTarget },
+  { id: 'city', name: '乐高城市', text: '红顶街区、警察局与救援学院环绕海岸水湾，薄荷绿餐厅守在林荫路边。穿过城市门架，沿着街道走向驾驶学校和小火车站。', position: cityPosition, lookAt: cityTarget },
+  { id: 'coast', name: '海岸警卫学院', text: '三条浅色棚顶下，红黄小艇驶向蓝色训练水湾。分叉码头、灯塔、救援船和瞭望台沿着岸边展开。', position: coastPosition, lookAt: coastTarget },
+  { id: 'driving', name: '驾驶学校', text: '驾驶彩色小车，经过环岛、斑马线与红绿灯。橙色门柱围起一旁的初级驾驶学校，后方广场上喷泉轻轻跃动。', position: drivingPosition, lookAt: drivingTarget },
+  { id: 'rescue', name: '救援学院', text: '四辆红色消防车停在开敞训练场内，彩色立面与车库门沿街排列，蓝白警察局就在旁边。', position: rescuePosition, lookAt: rescueTarget },
   { id: 'creative', name: '创想世界', text: '红帽小人守在展馆入口，巨型彩色积木围起宽阔的绿色屋顶。红色飞车轨道绕过两侧，白色步桥连接湖畔广场。', position: creativePosition, lookAt: creativeTarget },
   { id: 'coaster', name: '乐高大飞车', text: '红色双轨绕着创想世界起伏盘旋，彩色列车穿过高弯与回环，沿河岸驶向下一段旅程。', position: coasterPosition, lookAt: coasterTarget },
   { id: 'observation', name: '乐高乐园观光塔', text: '彩色积木拼成细长塔身，环形观景舱缓缓升降、旋转，从高处俯瞰展馆、河道与整个乐园。', position: observationPosition, lookAt: observationTarget },
