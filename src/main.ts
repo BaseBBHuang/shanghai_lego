@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X } from 'lucide';
+import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } from 'lucide';
 import { createPark, PARK_BOUNDS } from './park';
 import { ENTRANCE_LAYOUT } from './layout';
 import { BACK_PLAZA } from './back-plaza';
@@ -19,6 +19,10 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 app.innerHTML = `
   <main class="experience">
     <div id="scene" aria-label="乐高积木搭建的三维游乐园"></div>
+    <button class="coast-search" id="coastSearch" aria-label="搜索园区地标" aria-expanded="false" title="搜索园区地标"><i data-lucide="search"></i><span>搜索</span></button>
+    <div class="coast-marker" id="coastMarker"><span><i data-lucide="castle"></i></span><strong>海岸警卫学院</strong></div>
+    <button class="coast-locate" id="coastLocate" aria-label="回到海岸警卫学院" title="回到海岸警卫学院"><i data-lucide="navigation"></i></button>
+    <div class="coast-search-field"><input id="coastQuery" type="search" aria-label="地标名称" placeholder="搜索地标" /></div>
     <header class="topbar">
       <div class="brand"><div class="brick-logo"></div><div class="brand-copy"><strong>BRICK WORLD</strong><span>一砖一瓦，拼出想象</span></div></div>
       <div class="top-actions"><button class="icon-button" id="mapBtn" aria-label="打开园区地图"><i data-lucide="map"></i></button></div>
@@ -37,7 +41,7 @@ app.innerHTML = `
     <div class="exit-guide" id="exitGuide">W A S D / 方向键移动 · 鼠标环顾四周 · ESC 释放鼠标</div>
     <div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="园区地图" aria-hidden="true"><div class="map-card"><img src="/park-reference.webp" alt="上海乐高乐园度假区参考地图" /><button class="round-button" id="closeMap" aria-label="关闭地图"><i data-lucide="x"></i></button></div></div>
   </main>`;
-createIcons({ icons: { Map, Orbit, Move3d, RotateCcw, Footprints, X } });
+createIcons({ icons: { Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } });
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#d9e8ef');
@@ -113,7 +117,8 @@ const observationPosition = () => observationTarget.clone().add(V(55, 34, 73).mu
 const cityTarget = V(...LEGO_CITY.center);
 const cityPosition = () => cityTarget.clone().add(V(37, 134, 163).multiplyScalar(Math.max(.98, 1.42 / camera.aspect)));
 const coastTarget = V(...LEGO_CITY.coast);
-const coastPosition = () => coastTarget.clone().add(V(18, 66, 79).multiplyScalar(Math.max(1.05, 1.3 / camera.aspect)));
+// Match the map's north-up lagoon view in the district's rotated coordinate system.
+const coastPosition = () => coastTarget.clone().add(V(73, 103, 8).multiplyScalar(Math.max(.8, .5 / camera.aspect)));
 const drivingTarget = V(...LEGO_CITY.driving);
 const drivingPosition = () => drivingTarget.clone().add(V(24, 68, 65).multiplyScalar(Math.max(.95, 1.1 / camera.aspect)));
 const rescueTarget = V(...LEGO_CITY.rescue);
@@ -145,7 +150,7 @@ function landmarkPosition(index: number) {
   const position = landmarks[index].position;
   return typeof position === 'function' ? position() : position.clone();
 }
-const requestedView = new URLSearchParams(location.search).get('view') ?? 'entrance';
+const requestedView = new URLSearchParams(location.search).get('view') ?? 'coast';
 const initialLandmark = Math.max(0, landmarks.findIndex(landmark => landmark.id === requestedView));
 camera.position.copy(landmarkPosition(initialLandmark)); orbit.target.copy(landmarks[initialLandmark].lookAt); orbit.update();
 const places = document.querySelector<HTMLDivElement>('#places')!;
@@ -156,6 +161,11 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
+  document.querySelector('.experience')!.classList.toggle('coast-view', landmarks[index].id === 'coast' && !firstPerson);
+  document.querySelector('.experience')!.classList.remove('search-open');
+  document.querySelector('#coastSearch')!.setAttribute('aria-expanded','false');
+  document.querySelector<HTMLInputElement>('#coastQuery')!.value='';
+  places.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(button=>button.hidden=false);
   const landmark = landmarks[index], no = String(index + 1).padStart(2, '0');
   document.querySelector('#intro')!.classList.toggle('hidden', firstPerson || index !== 0);
   document.querySelector('.place-name')!.textContent = landmark.name;
@@ -172,6 +182,16 @@ places.addEventListener('click', event => {
   if (button) setLandmark(Number(button.dataset.index));
 });
 orbit.addEventListener('start', () => { targetView = null; });
+document.querySelector('#coastSearch')!.addEventListener('click',()=>{
+  const open=document.querySelector('.experience')!.classList.toggle('search-open');
+  document.querySelector('#coastSearch')!.setAttribute('aria-expanded',String(open));
+  if(open)document.querySelector<HTMLInputElement>('#coastQuery')!.focus();
+});
+document.querySelector('#coastQuery')!.addEventListener('input',event=>{
+  const query=(event.target as HTMLInputElement).value.trim();
+  places.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(button=>button.hidden=!button.textContent!.includes(query));
+});
+document.querySelector('#coastLocate')!.addEventListener('click',()=>setLandmark(landmarks.findIndex(l=>l.id==='coast')));
 
 function updateModeUI() {
   document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => {
@@ -217,6 +237,10 @@ addEventListener('keydown', event => {
   if (firstPerson && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   keys.add(event.code);
   if (event.code === 'Escape' && mapModal.classList.contains('show')) toggleMap(false);
+  if(event.code==='Escape'){
+    document.querySelector('.experience')!.classList.remove('search-open');
+    document.querySelector('#coastSearch')!.setAttribute('aria-expanded','false');
+  }
 });
 addEventListener('keyup', event => keys.delete(event.code));
 addEventListener('blur', () => keys.clear());
@@ -244,6 +268,13 @@ function animate(time = 0) {
     orbit.update();
   }
   renderer.render(scene, camera);
+  if(landmarks[activeLandmark].id==='coast'){
+    const anchor=V(-137,5,-31).project(camera);
+    const marker=document.querySelector<HTMLElement>('#coastMarker')!;
+    marker.style.left=`${THREE.MathUtils.clamp((anchor.x*.5+.5)*innerWidth,90,innerWidth-90)}px`;
+    marker.style.top=`${(-anchor.y*.5+.5)*innerHeight}px`;
+    marker.style.visibility=anchor.z>1||anchor.z< -1?'hidden':'visible';
+  }
 }
 renderer.setAnimationLoop(animate);
 addEventListener('resize', () => {

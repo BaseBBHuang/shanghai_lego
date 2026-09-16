@@ -65,6 +65,34 @@ h1 { max-width: 360px; margin: 0; font-size: clamp(31px, 3.4vw, 48px); line-heig
 .map-modal { position: absolute; inset: 0; z-index: 10; padding: 8vh 7vw; display: grid; place-items: center; background: rgba(19,29,22,.5); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: .25s; }.map-modal.show { opacity: 1; visibility: visible; }.map-card { position: relative; max-width: min(850px, 100%); max-height: 82vh; background: #fff; box-shadow: 0 20px 70px rgba(0,0,0,.3); }.map-card img { display: block; max-width: 100%; max-height: 82vh; }.map-card .round-button { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.94); }
 
 button:focus-visible { outline: 3px solid #0063bd; outline-offset: 4px; }
+.coast-search,.coast-locate,.coast-marker,.coast-search-field { display: none; }
+.coast-view .topbar,.coast-view .view-switch,.coast-view .panel,.coast-view .controls,.coast-view .hint,.coast-view .places { display:none; }
+.coast-view .coast-search,.coast-view .coast-locate { position:absolute; z-index:6; display:flex; align-items:center; justify-content:center; border:0; background:#fff; color:#242443; cursor:pointer; }
+.coast-search { top:0; right:4.2%; width:94px; height:128px; border-radius:0 0 27px 27px; flex-direction:column; gap:10px; font-size:24px; }
+.coast-search svg { width:36px; height:36px; stroke-width:1.6; }
+.coast-locate { bottom:24px; right:4.2%; width:96px; height:96px; border-radius:50%; box-shadow:0 6px 24px #263d3520; }
+.coast-locate svg { width:43px; height:43px; color:#333; stroke-width:1.8; }
+.coast-view .coast-marker { position:absolute; z-index:2; display:flex; align-items:center; flex-direction:column; gap:18px; transform:translate(-50%,-80%); pointer-events:none; white-space:nowrap; }
+.coast-marker span { display:grid; place-items:center; position:relative; width:96px; height:96px; border-radius:50%; background:#fff; box-shadow:0 8px 16px #243d3825; }
+.coast-marker span::after { content:''; position:absolute; bottom:-11px; border-top:20px solid #fff; border-left:16px solid transparent; border-right:16px solid transparent; }
+.coast-marker svg { width:48px; height:48px; color:#2369b1; stroke-width:2.5; }
+.coast-marker strong { color:#034260; font-size:28px; font-weight:800; paint-order:stroke fill; -webkit-text-stroke:5px white; }
+.coast-view.search-open .places { display:grid; top:192px; bottom:auto; right:4.2%; width:240px; max-height:calc(100dvh - 330px); background:#fff; padding:10px; box-shadow:0 10px 24px #263d3520; gap:2px; }
+.coast-view.search-open .place-chip { display:block; box-shadow:none; font-size:13px; padding:10px; }
+.place-chip[hidden],.coast-view.search-open .place-chip[hidden] { display:none; }
+.coast-view.search-open .coast-search-field { display:block; position:absolute; z-index:5; top:140px; right:4.2%; width:240px; }
+.coast-search-field input { width:100%; height:44px; background:white; border:1px solid #b3c5ca; border-radius:4px; padding:0 12px; font:inherit; color:#173d4d; }
+@media(max-width:720px) {
+  .coast-search { width:65px; height:94px; font-size:18px; border-radius:0 0 22px 22px; gap:6px; }
+  .coast-search svg { width:28px; height:28px; }
+  .coast-locate { width:65px; height:65px; bottom:22px; }
+  .coast-locate svg { width:32px; height:32px; }
+  .coast-marker span { width:64px; height:64px; }
+  .coast-marker svg { width:33px; height:33px; }
+  .coast-marker strong { font-size:19px; -webkit-text-stroke:4px white; }
+  .coast-view.search-open .coast-search-field { top:105px; }
+  .coast-view.search-open .places { top:155px; max-height:calc(100dvh - 260px); }
+}
 .control.primary { background: #db221e; border-color: #db221e; }
 .control.primary:hover { background: #be1717; }
 .places { max-height: 42vh; overflow-y: auto; padding: 4px; margin-right: -4px; }

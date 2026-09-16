@@ -5,7 +5,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const C={cream:'#fff0d2',white:'#f5f4e7',red:'#dc4330',roof:'#cf3625',blue:'#167dbb',navy:'#205689',aqua:'#90d1d7',yellow:'#f5d04d',orange:'#eeb342',green:'#70aa4a',grass:'#9dc352',gray:'#c6c5b4',road:'#bdbbad',asphalt:'#42474b',black:'#253039',pink:'#d67dbd'};
 export const LEGO_CITY={
   origin:[-143,.55,-59],yaw:Math.PI/2,scale:.86,
-  center:[-129,4,-57],coast:[-138,3,-44],driving:[-143,3,-89],rescue:[-188,5,-32],
+  center:[-129,4,-57],coast:[-134,1,-50],driving:[-143,3,-89],rescue:[-188,5,-32],
 } as const;
 
 /** The city streets, coast-guard lagoon and driving schools beyond the orange gateway. */
@@ -54,7 +54,12 @@ export function createLegoCity(){
   const foliage:{matrix:THREE.Matrix4;color:string}[]=[];
   function tree(x:number,z:number,s=1,conifer=false,y=.2){
     bricks.at(x,y,z,0,s).cylinder(0,0,0,.17,2.65,'#a59564');
-    if(conifer){for(let i=0;i<3;i++)mesh('City cypress',new THREE.ConeGeometry((1.4-i*.3)*s,3.5*s,8),C.green,x,y+(2.8+i*.9)*s,z);}
+    if(conifer){
+      for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+        const a=j*Math.PI*2/5+i*.7,r=(1.05-i*.17)*s;
+        foliage.push({matrix:new THREE.Matrix4().compose(V(x+Math.cos(a)*r*.5,y+(2.3+i*.65)*s,z+Math.sin(a)*r*.5),new THREE.Quaternion(),V(r,r*1.15,r)),color:i%2?'#8cbd50':'#71a943'});
+      }
+    }
     else for(const [dx,dy,dz,r]of[[0,3.8,0,1.85],[-.8,3.7,.3,1.2],[.8,4.1,0,1.2],[.1,5,-.1,1.2]])foliage.push({matrix:new THREE.Matrix4().compose(V(x+dx*s,y+dy*s,z+dz*s),new THREE.Quaternion(),V(r*s,r*s*1.12,r*s)),color:dy>4?'#8cbd50':'#71a943'});
   }
   function hydrant(x:number,z:number){const b=bricks.at(x,.3,z);b.cylinder(0,0,0,.32,1.35,C.red);b.cylinder(0,1.35,0,.42,.22,C.red);b.box(0,.65,0,1.2,.4,.35,C.red);}
@@ -83,8 +88,28 @@ export function createLegoCity(){
   // Chamfered lagoon, two branching orange jetties and the three-strip boarding roof.
 
   slab('Coast guard lagoon coping',lagoon.map(([x,z])=>[x*1.025,z*1.025]),.27,.15,C.white,world,[lagoon]);
-  const water=slab('Coast guard academy lagoon',lagoon,.29,.035,'#33b6de');
-  water.material=new THREE.MeshPhysicalMaterial({color:'#33b6de',roughness:.24,clearcoat:.4});
+  const water=slab('Coast guard academy lagoon',lagoon,.29,.035,'#21b9ec');
+  water.material=new THREE.MeshPhysicalMaterial({color:'#21b9ec',roughness:.55,clearcoat:.16});
+  // Clip the illustrated ripples to the lagoon outline, including its inset north bank.
+  function inLagoon(x:number,z:number){
+    let inside=false;
+    for(let i=0,j=lagoon.length-1;i<lagoon.length;j=i++){
+      const [ax,az]=lagoon[i],[bx,bz]=lagoon[j];
+      if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside;
+    }
+    return inside;
+  }
+  const rippleMaterial=new THREE.LineBasicMaterial({color:'#8cdef3',transparent:true,opacity:.22,depthWrite:false});
+  for(let row=0;row<17;row++){
+    const points:THREE.Vector3[]=[];
+    for(let i=0;i<210;i++){
+      const x=-48+i*.33,z=-28+row*4+Math.sin(x*.21+row*1.7)*1.4;
+      const nx=x+.33,nz=-28+row*4+Math.sin(nx*.21+row*1.7)*1.4;
+      if(inLagoon(x,z)&&inLagoon(nx,nz))points.push(V(x,.334,z),V(nx,.334,nz));
+    }
+    const ripple=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),rippleMaterial);
+    ripple.name='Lagoon winding surface ripple';world.add(ripple);
+  }
   // The eastern inlet meets the river north of the restaurant; the road stays south of it.
   const channel=new THREE.CatmullRomCurve3([V(8,0,33),V(10,0,39),V(10,0,45),V(9,0,49)]);
   const channelHeight=(u:number)=>.325-.14*THREE.MathUtils.smoothstep(u,.6,1);
@@ -124,33 +149,57 @@ export function createLegoCity(){
   const bridge=mesh('City gateway connecting road',linkGeometry,C.road);bridge.material.side=THREE.DoubleSide;bridge.userData.width=8;
   bridge.userData.centerline=Array.from({length:81},(_,i)=>link.getPointAt(i/80).toArray());
   const coast=group('Coast guard academy station',-17,6);
-  const b=new Bricks(coast);b.box(0,.4,0,22,.3,9.8,C.orange);
-  for(const x of [-9.6,-3.2,3.2,9.6])for(const z of [-4.1,4.1])b.box(x,.7,z,.25,5.1,.25,C.orange);
-  for(let i=0;i<3;i++){const z=(i-1)*3.3;b.box(0,5.9+Math.abs(i-1)*.3,z,23,.26,3.1,C.orange);b.box(0,6.16+Math.abs(i-1)*.3,z,22.5,.08,2.65,'#eaf0d3');b.box(0,5.6,z,22,.15,.15,C.blue);}
+  const b=new Bricks(coast);b.box(0,.4,0,29,.3,11.8,C.orange);
+  for(const x of [-13.4,-4.5,4.5,13.4])for(const z of [-5.1,5.1])b.box(x,.7,z,.28,5.1,.28,C.orange);
+  for(let i=0;i<3;i++){
+    const z=(i-1)*3.9,y=5.9+(i===1?.35:0),width=i===1?31:28;
+    b.box(0,y,z,width,.23,3.7,C.orange);
+    b.box(0,y+.23,z,width-.55,.1,3.12,'#edf3d8');
+    for(const side of [-1,1]){
+      b.box(0,y+.23,z+side*1.74,width,.26,.18,'#f7b428');
+      b.box(side*(width/2-.1),y+.23,z,.2,.26,3.6,'#f7b428');
+    }
+    b.box(0,y-.17,z+1.8,width,.14,.12,C.blue);
+  }
   for(const z of [-3.9,3.9]){b.box(0,.75,z,20,.15,.18,C.blue);for(let i=0;i<12;i++)b.box(-9+i*1.65,.9,z,.08,1,.08,C.blue);b.box(0,1.9,z,20,.08,.08,C.blue);}
   label('Coast guard academy sign','海岸警卫学院',14,1.15,0,4.45,4.3,coast,C.navy,C.white);b.finish();
-  for(const side of [-1,1]){
-    const z=6+side*18;
-    slab('Orange branching lagoon jetty',[[-33,z-1.8],[-25,z-1.8],[-23,z-6],[-20,z-6],[-19,z-1.8],[-7,z-1.8],[-5,z-5],[-2,z-5],[-1,z+1],[-5,z+3],[-18,z+2.7],[-20,z+7],[-23,z+7],[-25,z+2.7],[-33,z+2.7],[-36,z+6],[-38,z+5],[-37,z-4],[-34,z-4]],.35,.5,C.orange);
-    for(const x of [-34,-22,-5]){bricks.cylinder(x,.05,z, .18,.65,'#b48d4d');tree(x,z,.78,false,.9);}
-    bricks.box(-17,.4,6+side*10,2.1,.18,12,C.white);
+  const jetties=[
+    {name:'Northern branching training jetty',points:[[-39,-20],[-37,-20],[-37,-12],[-34,-9],[-27,-9],[-23,-14],[-23,-19],[-25,-21],[-25,-24],[-23,-25],[-21,-23],[-21,-19],[-20,-14],[-16,-11],[-15,-7],[-8,-7],[-5,-9],[-5,-18],[-3,-18],[-3,-9],[-1,-6],[-1,-3],[-4,-2],[-7,-4],[-30,-4],[-31,0],[-35,2],[-38,0],[-39,-5]],trees:[[-35,-6],[-20,-7],[-4,-6]]},
+    {name:'Southern branching training jetty',points:[[-37,17],[-33,16],[-31,19],[-10,19],[-5,16],[-2,17],[0,21],[0,29],[4,33],[3,35],[-2,32],[-4,25],[-8,23],[-12,24],[-14,29],[-19,30],[-25,26],[-30,26],[-30,31],[-33,33],[-33,35],[-35,35],[-36,32],[-38,30],[-39,21]],trees:[[-34,22],[-21,22],[-5,20]]},
+  ];
+  for(const jetty of jetties){
+    slab(jetty.name,jetty.points,.35,.5,'#f3b446');
+    jetty.trees.forEach(([x,z])=>tree(x,z,.9,true,.85));
+    for(let i=0;i<jetty.points.length;i+=3){const [x,z]=jetty.points[i];bricks.cylinder(x,.05,z,.15,.55,'#bb8e38');}
   }
-  bricks.box(-39,.34,6,22,.13,2.4,C.white);
+  for(const [x,z]of[[-23,-23],[-18,33]]){
+    slab('Lagoon tree island',[[x-1.8,z-1.8],[x+1.4,z-2],[x+2,z],[x+1.4,z+2],[x-1.5,z+2],[x-2,z]],.35,.45,C.orange);
+    tree(x,z,.9,false,.8);
+  }
+  for(const z of [-1,15])bricks.box(-7,.55,z,2,.17,8,C.white);
+  bricks.box(-41,.34,6,14,.13,2.4,C.white);
   const hut=group('Coast guard red boathouse',-20,-27);const hb=new Bricks(hut);
-  hb.box(0,.36,0,7.5,3.9,4.6,C.red);hb.box(0,4.26,0,8.1,.35,5.2,C.black);hb.box(0,4.61,0,.6,1.1,.6,C.gray);for(const x of [-3.4,3.4])hb.box(x,4.61,0,.18,.8,.18,C.red);
+  hb.box(0,.36,0,10.5,3.9,5.6,C.red);
+  const boathouseRoof=mesh('Boathouse sloped charcoal roof',new THREE.BoxGeometry(11.6,.35,7), '#484546',0,4.9,0,hut);boathouseRoof.rotation.x=.15;
+  hb.box(0,5.05,0,1.8,.7,.7,C.gray);for(const x of [-4.8,0,4.8])hb.box(x,5,0,.22,1,.22,C.red);
   for(let i=0;i<14;i++)hb.box(-3.5+i*.52,.4,2.34,.27,.45,.1,i%2?C.white:C.black);hb.finish();
   // Lighthouse and three distinct maritime training structures on the east quay.
   slab('Marine training peninsula',[[8,-31],[17,-29],[19,-19],[18,0],[19,19],[10,22],[5,10],[8,0],[4,-7]],.24,.28,C.white);
   slab('Marine training blue apron',[[9,-29],[15,-27],[17,-18],[16,0],[17,17],[11,19],[8,10],[11,0],[7,-7]],.52,.04,'#a1d9e9');
-  const lighthouse=group('Coast guard red white lighthouse',-27,-26),lb=new Bricks(lighthouse);
+  const lighthouse=group('Coast guard red white lighthouse',6,5),lb=new Bricks(lighthouse);
   lb.cylinder(0,.28,0,1.55,.18,C.white);
   for(let row=0;row<5;row++)lb.cylinder(0,.45+row*1.1,0,1.15,1.1,row%2?C.white:C.red);
   lb.cylinder(0,5.95,0,1.35,.25,C.white);lb.cylinder(0,6.2,0,.8,1.15,C.yellow);lb.cylinder(0,7.35,0,1.15,.23,C.white);lb.cylinder(0,7.58,0,.12,1,C.white);lb.finish();
-  const tower=group('Coast guard lookout and slide',13.5,15,-Math.PI/2);const tb=new Bricks(tower);
+  const tower=group('Coast guard lookout and slide',12,-21);const tb=new Bricks(tower);
   for(const x of [-2,2])for(const z of [-1.8,1.8])tb.box(x,.56,z,.22,4.7,.22,C.navy);
   tb.box(0,5.15,0,5,.25,4.6,C.white);tb.box(0,5.4,0,3.6,2.3,3.4,C.white);
   for(const x of [-1.4,0,1.4])tb.box(x,5.75,1.75,1.1,1.3,.08,C.aqua);
   tb.box(0,7.7,0,4.3,.23,4,C.blue);tb.cylinder(0,7.93,0,.11,1.4,C.gray);tb.box(.6,8.75,0,1.2,.5,.08,C.yellow);
+  for(const x of [-2.3,2.3])for(const z of [-2.1,2.1]){tb.box(x,5.4,z,.12,1.3,.12,C.white);tb.cylinder(x,6.7,z,.16,.16,C.yellow);}
+  for(const z of [-2.1,2.1])tb.box(0,6.55,z,4.6,.12,.12,C.white);
+  const helipad=mesh('Lookout roof roundel',new THREE.RingGeometry(.8,1.15,32),C.white,0,7.95,0,tower);helipad.rotation.x=-Math.PI/2;
+  const upperSlide=new THREE.CatmullRomCurve3([V(-1,8,-1),V(-2.7,8.3,-2),V(-3,7,-.5),V(-2,6.5,0)]);
+  mesh('Lookout upper blue tube',new THREE.TubeGeometry(upperSlide,20,.38,10,false),C.blue,0,0,0,tower);
   for(let i=0;i<8;i++)tb.box(-2.6,.7+i*.55,-2.7+i*.56,1.25,.18,.8,C.gray);
   const slideCurve=new THREE.CatmullRomCurve3([V(2.1,5.3,0),V(3.5,4.5,1),V(3.9,2,3.3),V(2,1,4.6)]);
   mesh('Blue coast guard slide',new THREE.TubeGeometry(slideCurve,24,.5,12,false),C.blue,0,0,0,tower);
@@ -164,8 +213,11 @@ export function createLegoCity(){
     p.box(1.7,2,-2.4,.3,4.5,.3,C.red);p.beam(V(1.7,6.5,-2.4),V(-1.8,6.5,1),.25,.25,C.gray);p.box(-1.8,4.6,1,.1,1.9,.1,C.gray);
     const pipe=new THREE.CatmullRomCurve3([V(2,3.3,1),V(4,2.8,2),V(3.5,1,3.5)]);mesh('Yellow rescue ship tube',new THREE.TubeGeometry(pipe,16,.4,10,false),C.yellow,0,0,0,g);p.finish();
   }
-  trainingBoat(13,-3);
-  const pump=group('Yellow coast guard pump house',11,-22,-Math.PI/2);const pb=new Bricks(pump);
+  trainingBoat(13,1);
+  const rescueDeck=bricks.at(13,0,1);
+  for(const x of [-2.5,2.5])for(const z of [0,3])rescueDeck.box(x,1.8,z,.13,2.7,.13,C.white);
+  rescueDeck.box(0,4.5,1.5,5.8,.18,4.5,C.white);
+  const pump=group('Yellow coast guard pump house',13,15);const pb=new Bricks(pump);
   pb.box(0,.56,0,4.5,4,4.5,C.white);pb.box(0,4.56,0,5,.3,4.8,C.yellow);for(const x of [-1.3,1.3])pb.box(x,1,2.3,.65,3.4,.1,C.blue);
   for(const x of [-1.2,1.2])pb.cylinder(x,4.86,0,.45,1.15,C.gray);
   for(const side of [-1,1]){const curve=new THREE.CatmullRomCurve3([V(side*1.2,3.8,2.3),V(side*1.5,2.2,3),V(side*2.4,1,4)]);mesh('Yellow pump tube',new THREE.TubeGeometry(curve,12,.38,10,false),C.yellow,0,0,0,pump);}pb.finish();
@@ -174,7 +226,7 @@ export function createLegoCity(){
   const boatMoorings=[[-39,-23,.65],[-8,-21,-.25],[-31,33,2.5],[5,29,-1.1]];
   const boats:THREE.Group[]=[];
   for(let i=0;i<4;i++){
-    const g=group('City lagoon motorboat',0,0);boats.push(g);const p=new Bricks(g),color=i%2?C.yellow:C.red;
+    const g=group('City lagoon motorboat',0,0);boats.push(g);const p=new Bricks(g),color=i===0||i===3?C.red:C.yellow;
     slab('City motorboat hull',[[-1.25,-1.8],[1.25,-1.8],[1.5,.7],[.8,2],[0,2.6],[-.8,2],[-1.5,.7]],0,.42,C.white,g);
     slab('City motorboat colored deck',[[-1.2,-1.7],[1.2,-1.7],[1.42,.7],[0,2.45],[-1.42,.7]],.42,.4,color,g);
     p.box(0,.82,-.35,1.8,.18,1.4,C.navy);for(const x of [-.47,.47])person(p,x,.84,-.35,x>0?C.blue:C.red,0,.3);p.box(0,.84,.75,1.8,.65,.07,C.aqua);p.finish();
@@ -300,7 +352,7 @@ export function createLegoCity(){
   for(let i=0;i<100;i++){const u=i/100,n=(i+1)/100,p=railCurve.getPointAt(u),q=railCurve.getPointAt(n),t=railCurve.getTangentAt(u),normal=V(t.z,0,-t.x);for(const side of [-1,1]){const a=p.clone().addScaledVector(normal,side*.66),b=q.clone().addScaledVector(normal,side*.66);a.y=b.y=.6;bricks.beam(a,b,.09,.09,C.navy);}const tie=bricks.at(p.x,.45,p.z,Math.atan2(t.x,t.z));tie.box(0,0,0,1.7,.13,.2,C.green);}
 
   // The striped city portal belongs between the police station and driving school.
-  const portal=group('LEGO City striped street gateway',2,-35,-Math.PI/2),gate=new Bricks(portal);
+  const portal=group('LEGO City striped street gateway',9,-35),gate=new Bricks(portal);
   for(const x of [-6,6]){const b=gate.at(x,.3,0);b.box(0,0,0,1.7,.4,1.7,C.gray);for(let i=0;i<9;i++)b.cylinder(0,.4+i*.6,0,.28,.6,i%2?C.white:C.red);b.cylinder(0,5.8,0,.4,.25,C.yellow);}
   label('LEGO City entrance banner','乐高城市',11.5,1.65,0,5.4,.3,portal,C.white,C.aqua);gate.finish();
   for(const [x,z]of[[-52,-15],[-51,7],[-43,34],[-28,37],[-6,38],[9,36],[26,-32],[51,-34],[-48,-31],[-7,-35]])shelter(x,z,x< -50?Math.PI/2:0);
