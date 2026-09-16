@@ -20,7 +20,6 @@ app.innerHTML = `
   <main class="experience">
     <div id="scene" aria-label="乐高积木搭建的三维游乐园"></div>
     <button class="coast-search" id="coastSearch" aria-label="搜索园区地标" aria-expanded="false" title="搜索园区地标"><i data-lucide="search"></i><span>搜索</span></button>
-    <div class="coast-marker" id="coastMarker"><span><i data-lucide="castle"></i></span><strong>海岸警卫学院</strong></div>
     <button class="coast-locate" id="coastLocate" aria-label="回到海岸警卫学院" title="回到海岸警卫学院"><i data-lucide="navigation"></i></button>
     <div class="coast-search-field"><input id="coastQuery" type="search" aria-label="地标名称" placeholder="搜索地标" /></div>
     <header class="topbar">
@@ -268,13 +267,6 @@ function animate(time = 0) {
     orbit.update();
   }
   renderer.render(scene, camera);
-  if(landmarks[activeLandmark].id==='coast'){
-    const anchor=V(-137,5,-31).project(camera);
-    const marker=document.querySelector<HTMLElement>('#coastMarker')!;
-    marker.style.left=`${THREE.MathUtils.clamp((anchor.x*.5+.5)*innerWidth,90,innerWidth-90)}px`;
-    marker.style.top=`${(-anchor.y*.5+.5)*innerHeight}px`;
-    marker.style.visibility=anchor.z>1||anchor.z< -1?'hidden':'visible';
-  }
 }
 renderer.setAnimationLoop(animate);
 addEventListener('resize', () => {
