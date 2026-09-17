@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Bricks } from './bricks';
-import { CITY_LAYOUT, HEARTLAKE_OFFSET, STATION_HEARTLAKE_ROAD, stationRoadHeight, heartlakePoint } from './layout';
+import { createHeartlakeWaterfront } from './heartlake-waterfront';
+import { CITY_LAYOUT, HEARTLAKE_OFFSET, HEARTLAKE_RAILWAY, STATION_HEARTLAKE_ROAD, stationRoadHeight, heartlakePoint } from './layout';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const C={white:'#fff8e1',cream:'#f2e9d0',water:'#39b5de',aqua:'#86dbe7',blue:'#137fc3',navy:'#255587',pink:'#e784c1',purple:'#9366bb',roof:'#d4c3e6',yellow:'#f4cf45',red:'#e74a3c',green:'#67a748',grass:'#86b853'};
-export const WATER_WORLD={center:heartlakePoint(0,3,0),flight:heartlakePoint(-43,3,8),boats:heartlakePoint(-4,3,32),swings:heartlakePoint(44,5,41),splash:heartlakePoint(43,4,-29)} as const;
+export const WATER_WORLD={center:heartlakePoint(0,3,0),flight:heartlakePoint(-43,3,8),boats:heartlakePoint(-4,3,32),swings:heartlakePoint(44,5,41),splash:heartlakePoint(43,4,-29),waterfront:heartlakePoint(4,3,41),shops:heartlakePoint(4,5,1),skyline:heartlakePoint(-2,6,66)} as const;
 
 /** Reference-map district: flight academy, pastel street, splash towers and lake rides. */
 export function createWaterWorld(){
@@ -34,7 +35,7 @@ export function createWaterWorld(){
     parent.box(x,y,z,.42,.6,.38,C.navy);parent.box(x,y+.6,z,.7,.65,.45,shirt);parent.cylinder(x,y+1.25,z,.24,.4,'#f6d669');
   }
   function palm(x:number,z:number,scale=1){
-    if(overlapsConnectingRoad(x,z,.5))return;
+    if(overlapsConnectingRoad(x,z,.5)||waterfront.obstructsLandscape(x,z,1))return;
     const trunk=new Bricks(world).at(x,.25,z,0,scale);trunk.cylinder(0,0,0,.2,5.8,'#ae9865');trunk.finish();
     for(let i=0;i<8;i++){const a=i*Math.PI/4,p=[V(x,6*scale,z),V(x+Math.cos(a)*1.6*scale,6.5*scale,z+Math.sin(a)*1.6*scale),V(x+Math.cos(a)*3*scale,4.9*scale,z+Math.sin(a)*3*scale)];
       const leaf=tube('Arched palm frond',p,.3*scale,i%2?'#319452':'#58a64b');leaf.scale.y=1;
@@ -42,7 +43,7 @@ export function createWaterWorld(){
   }
   const foliage:{p:THREE.Vector3;s:THREE.Vector3;color:THREE.Color}[]=[];
   function tree(x:number,z:number,s=1,conifer=false){
-    if(overlapsConnectingRoad(x,z,2*s))return;
+    if(overlapsConnectingRoad(x,z,2*s)||waterfront.obstructsLandscape(x,z,2*s))return;
     b.cylinder(x,.1,z,.15*s,2.6*s,'#a99968');
     for(let i=0;i<(conifer?5:7);i++){
       const a=i*2.4,r=conifer?1.3-i*.2:1.25,dx=conifer?0:Math.cos(a)*.75,dz=conifer?0:Math.sin(a)*.75;
@@ -73,15 +74,15 @@ export function createWaterWorld(){
       for(let j=0;j<=columns;j++){
         const side=j/columns-.5,x=p.x+t.z*width*side,z=p.z-t.x*width*side;
         vertices.push(x,stationRoadHeight(x+HEARTLAKE_OFFSET.x)+offset,z);
-        if(i<400&&j<columns){const a=i*stride+j;indices.push(a,a+1,a+stride,a+1,a+stride+1,a+stride);}
+        if(i<400&&j<columns){const a=i*stride+j;indices.push(a,a+stride,a+1,a+1,a+stride,a+stride+1);}
       }
     }
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
-    const surface=mesh(name,geometry,color);surface.material.side=THREE.DoubleSide;
+    const surface=mesh(name,geometry,color);surface.material.side=THREE.DoubleSide;surface.material.shadowSide=THREE.BackSide;
     return surface;
   }
   connectionSurface('Station Heartlake continuous pavement',STATION_HEARTLAKE_ROAD.pavementWidth,-.03,C.white);
-  connectionSurface('Station Heartlake continuous road',STATION_HEARTLAKE_ROAD.width,0,'#c7c6b7');
+  connectionSurface('Station Heartlake continuous road',STATION_HEARTLAKE_ROAD.width,0,'#aaa99b');
   for(let i=0,n=Math.ceil(connection.getLength()/1.75);i<n;i++){
     const a=connection.getPointAt(i/n),c=connection.getPointAt(Math.min(1,(i+.4)/n));
     if(Math.abs(a.x+HEARTLAKE_OFFSET.x-STATION_HEARTLAKE_ROAD.crossingX)<2)continue;
@@ -91,30 +92,7 @@ export function createWaterWorld(){
   // Flush crossing panels cover the sleepers, leaving both running rails visible.
   const crossingX=STATION_HEARTLAKE_ROAD.crossingX-HEARTLAKE_OFFSET.x,crossingZ=STATION_HEARTLAKE_ROAD.crossingZ-HEARTLAKE_OFFSET.z;
   for(const [dx,width]of[[-1.14,.94],[0,.94],[1.14,.94]])b.box(crossingX+dx,.44,crossingZ,width,.065,9.5,'#dfdfd1');
-  path('Main cream pedestrian boulevard',[[-12,14],[18,11],[29,-4],[32,-26],[39,-43]],9,C.white,.265);
-  path('Heartlake promenade',[[18,11],[24,26],[29,43],[49,47]],8,C.white);
-  path('Lake western promenade',[[-12,14],[-23,29],[-22,43],[-9,48],[14,46]],5,C.white);
-
-  // L-shaped lilac roof and narrow, individually coloured street facades.
-  const shop=group('Heartlake pastel L shaped building',-7,1),s=new Bricks(shop);
-  const footprint=[[-17,-8],[-4,-8],[-4,-15],[10,-15],[10,7],[-17,7]];
-  slab('Pastel building walls',footprint,.25,7.5,'#a780bd',shop);
-  slab('Lilac L roof coping',footprint,7.75,.32,C.purple,shop);
-  slab('Lilac L roof inset',footprint.map(([x,z])=>[x*.97,z*.97]),8.07,.12,C.roof,shop);
-  footprint.forEach(([x,z],i)=>{const [nx,nz]=footprint[(i+1)%footprint.length];s.beam(V(x,8.35,z),V(nx,8.35,nz),.18,.3,C.purple);s.cylinder(x,8.2,z,.17,.5,C.yellow);});
-  for(const z of [-12,-8,-4,0,4])for(const y of [1,4]){s.box(10.09,y,z,.15,1.8,2.1,C.yellow);s.box(10.19,y+.18,z,.05,1.45,1.7,C.aqua);}
-  for(const [i,color]of[C.yellow,'#ec876d','#68cbb8',C.pink,C.blue].entries()){
-    const x=-14+i*5;s.box(x,.3,7.12,4.85,6.9,.4,color);s.box(x,.3,7.4,.3,7.5,.55,C.purple);
-    for(const y of [1,4]){s.box(x,y,7.4,3.6,2,.18,C.white);s.box(x,y+.2,7.51,3.1,1.55,.06,C.aqua);s.box(x,y+.2,7.56,.12,1.55,.035,color);}
-    s.box(x,3.5,7.6,4.6,.35,.8,C.yellow);
-  }
-  s.box(-19,.25,2,4,5,8,C.yellow);s.box(-19,5.25,2,4.6,.22,8.5,C.roof);
-  for(let i=0;i<10;i++)s.box(-20.8+i*.4,3.5,7, .25,.16,2,i%2?C.pink:C.purple);
-  for(const [x,z]of[[-10,-2],[4,-8]]){s.box(x,8.2,z,1.1,.3,1.8,'#b7d8cb');s.box(x,8.5,z,.3,.25,1.8,C.white);}
-  // Large flower medallion and the tall purple accent of the corner facade.
-  s.box(8,1,7.65,2,7.5,.35,C.green);
-  for(let i=0;i<6;i++){const a=i*Math.PI/3;mesh('Facade flower petal',new THREE.SphereGeometry(.6,10,8),C.pink,8+Math.cos(a)*.7,5.9+Math.sin(a)*.7,7.94,shop);}
-  mesh('Facade flower centre',new THREE.SphereGeometry(.45,12,8),C.yellow,8,5.9,8.15,shop);s.finish();
+  const waterfront=createHeartlakeWaterfront();world.add(waterfront.world);
 
   // The roof follows the reference's stepped, open queue canopy beside a taller white pavilion.
   const flight=group('Junior flight academy buildings',-43,16),f=new Bricks(flight);
@@ -186,7 +164,7 @@ export function createWaterWorld(){
   for(let i=0;i<12;i++)person(33+(i*7%20),-19+(i*3%9),.6,b,[C.pink,C.yellow,C.red][i%3]);
   oval('Small oval splash pool coping',47,-1,5.5,9,.3,C.white);oval('Small oval splash pool',47,-1,4.8,8.3,.43,C.aqua);
   for(const x of [45,49]){b.box(x,.5,-2,.3,2.2,.3,C.yellow);b.beam(V(x,2.7,-2),V(x,2.7,2),.2,.2,C.green);}
-  oval('Little paddling pool rim',32,1,4.8,6.8,.3,C.white);oval('Little paddling pool',32,1,4.2,6.2,.43,C.aqua);
+  oval('Little paddling pool rim',36,1,4.8,6.8,.3,C.white);oval('Little paddling pool',36,1,4.2,6.2,.43,C.aqua);
   parasol(39,5,C.purple);parasol(52,5,C.purple);
 
   const blueHall=group('Heartlake blue hall and round corner turret',46,18),h=new Bricks(blueHall);
@@ -196,31 +174,6 @@ export function createWaterWorld(){
   h.box(-9,.3,0,3.5,3,7,'#42aa86');h.box(-9,3.3,0,4,.3,7.5,C.green);
   for(let i=0;i<3;i++){h.cylinder(-7,.3+i*2,-5,2.1,1.8,i%2?C.white:C.aqua);h.cylinder(-7,2.1+i*2,-5,2.4,.25,C.green);}
   mesh('Round turret green cap',new THREE.ConeGeometry(2.6,1.8,24),C.green,-7,7.2,-5,blueHall);h.finish();
-  const kiosk=b.at(14,.3,25);kiosk.box(0,0,0,8,3.2,5,'#acd469');kiosk.box(0,3.2,0,8.7,.25,5.7,C.pink);kiosk.box(0,3.45,0,7.8,.12,4.8,C.aqua);for(const x of [-2.6,0,2.6])kiosk.box(x,.3,2.55,1.5,1.8,.12,C.purple);
-
-  // Twin motorboat basins and the characteristic red-white fan canopies.
-  const lakeOutline=[[-22,25],[-15,20],[-4,22],[3,19],[13,22],[19,29],[17,37],[11,42],[1,43],[-9,46],[-20,42],[-24,34]];
-  slab('Motorboat lagoon white border',lakeOutline,.25,.15,C.white);slab('Motorboat lagoon water',lakeOutline.map(([x,z])=>[x*.96,32+(z-32)*.94]),.41,.08,C.water);
-  function fanRoof(cx:number,cz:number,r:number,start:number,end:number,y:number){
-    for(let i=0;i<22;i++){
-      const a=start+(end-start)*i/22,n=start+(end-start)*(i+1)/22,inner=r-2.8;
-      slab('Red white curved walkway canopy',[[cx+Math.cos(a)*inner,cz+Math.sin(a)*inner],[cx+Math.cos(a)*r,cz+Math.sin(a)*r],[cx+Math.cos(n)*r,cz+Math.sin(n)*r],[cx+Math.cos(n)*inner,cz+Math.sin(n)*inner]],y,.12,i%2?C.white:C.red);
-      if(i%3===0)for(const radius of [inner,r])b.box(cx+Math.cos(a)*radius,y-3,cz+Math.sin(a)*radius,.12,3,.12,C.white);
-    }
-  }
-  for(const [cx,cz]of[[-13,30],[5,31]]){
-    const platform=group('Motorboat rotating platform',cx,cz),p=new Bricks(platform);
-    p.cylinder(0,.5,0,2.4,.45,C.white);p.cylinder(0,.95,0,.45,2.8,C.yellow);
-    const ring=mesh('Motorboat circular white wake',new THREE.TorusGeometry(5.6,.055,5,80),'#c4edf4',cx,.52,cz);ring.rotation.x=-Math.PI/2;
-    for(let i=0;i<4;i++){const a=i*Math.PI/2,x=Math.cos(a)*5,z=Math.sin(a)*5;p.beam(V(0,.65,0),V(x,.65,z),.12,.12,C.white);const boat=p.at(x,.55,z,-a);boat.box(0,0,0,1.5,.35,2.8,C.white);boat.box(0,.35,0,1.4,.35,2.6,C.yellow);boat.box(0,.7,-.5,1,.55,.2,C.purple);person(0,0,.7,boat,C.red);}
-    p.finish();moving.push({object:platform,speed:.0002});
-    fanRoof(cx,cz+2,4.1,0,Math.PI,3.6);
-  }
-  fanRoof(-3,34,15,0,Math.PI,4.1);
-  for(const [x,z]of[[-19,21],[-10,19],[0,19],[10,20]]){
-    b.cylinder(x,.3,z,.08,3,C.white);const canopy=mesh('Blue yellow pool shade',new THREE.ConeGeometry(2,1.5,4),(x+z)%2?C.blue:C.yellow,x,3.5,z);canopy.rotation.y=Math.PI/4;
-  }
-
   // Heartlake wave swinger: striped conical roof, circular deck and suspended seats.
   const swing=group('Heartlake City swing carousel',44,41),sb=new Bricks(swing);
   sb.cylinder(0,.25,0,10,.25,C.white);sb.cylinder(0,.5,0,8.8,.15,C.yellow);
@@ -236,7 +189,7 @@ export function createWaterWorld(){
 
   // Full perimeter railway, with moving red and yellow coaches.
   // The west straight is the station track at city-local x=94; one loop serves both districts.
-  const railway=new THREE.CatmullRomCurve3([V(-60,0,62),V(-60,0,32),V(-60,0,-25),V(-58,0,-43),V(-45,0,-49),V(14,0,-49),V(40,0,-48),V(60,0,-24),V(60,0,42),V(48,0,52),V(21,0,50),V(4,0,53),V(-35,0,75),V(-53,0,74)],true,'catmullrom',.08);railway.arcLengthDivisions=1000;
+  const railway=new THREE.CatmullRomCurve3(HEARTLAKE_RAILWAY.map(([x,z])=>V(x,0,z)),true,'catmullrom',.32);railway.arcLengthDivisions=1000;
   for(let i=0;i<420;i++){
     const u=i/420,p=railway.getPointAt(u),q=railway.getPointAt((i+1)/420),t=railway.getTangentAt(u),n=V(t.z,0,-t.x);
     const tie=b.at(p.x,.32,p.z,Math.atan2(t.x,t.z));tie.box(0,0,0,1.5,.1,.16,C.cream);
@@ -267,8 +220,9 @@ export function createWaterWorld(){
   foliage.forEach(({p,s,color},i)=>{leaves.setMatrixAt(i,new THREE.Matrix4().compose(p,new THREE.Quaternion(),s));leaves.setColorAt(i,color);});leaves.name='Clustered woodland canopy';leaves.castShadow=true;leaves.receiveShadow=true;world.add(leaves);
   b.finish();
   return {world,update:(time:number)=>{
+    waterfront.update(time);
     moving.forEach(({object,speed})=>object.rotation.y=time*speed);
-    trains.forEach((g,i)=>{const u=((time*.000014-i*3.7/railway.getLength())%1+1)%1,p=railway.getPointAt(u),t=railway.getTangentAt(u);g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(t.x,t.z);});
+    trains.forEach((g,i)=>{const u=((.927+time*.000014-i*3.7/railway.getLength())%1+1)%1,p=railway.getPointAt(u),t=railway.getTangentAt(u);g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(t.x,t.z);});
     bucket.rotation.z=-.5+Math.sin(time*.0007)*.3;
   }};
 }

@@ -135,6 +135,9 @@ const landmarks: Landmark[] = [
   { id:'flight',name:'初级飞行学院',text:'白蓝候乘楼与折线雨棚面向林间道路，六架彩色飞机围绕白色中心塔旋转。',position:architecturePosition(WATER_WORLD.flight,V(33,47,12)),lookAt:V(...WATER_WORLD.flight)},
   { id:'city-hall',name:'城市钟楼街区',text:'红色错层屋顶下，彩色店铺、条纹遮阳棚与尖顶钟楼沿喷泉广场展开。',position:architecturePosition(CITY_ACADEMIES.hall,V(42,50,9)),lookAt:V(...CITY_ACADEMIES.hall)},
   { id: 'heartlake', name: '心湖城与水上乐园', text: '紫色街区连接飞行学院、滑水塔和双池摩托艇。蓝黄秋千与红黄小火车环绕林间步道。', position: () => V(...WATER_WORLD.center).add(V(100,145,4).multiplyScalar(Math.max(.95,1.12/camera.aspect))), lookAt: V(...WATER_WORLD.center) },
+  { id:'heartlake-waterfront',name:'心湖城滨水街区',text:'紫色屋顶下的彩色街区面向双池摩托艇，红白弯棚与扇形大厅相连。沿弯道穿过彩色门架，来到铁路与上海微缩建筑旁。',position:()=>V(...WATER_WORLD.waterfront).add(V(105,147,7).multiplyScalar(Math.max(.69,.39/camera.aspect))),lookAt:V(...WATER_WORLD.waterfront)},
+  { id:'motorboats',name:'摩托艇双池',text:'黄色小艇环绕两座圆形码头，弯曲的红白棚廊连接岸边扇形大厅。',position:architecturePosition(WATER_WORLD.boats,V(43,62,5),.68),lookAt:V(...WATER_WORLD.boats)},
+  { id:'heartlake-shops',name:'心湖城彩色街区',text:'连续的 L 形淡紫屋顶下，青顶入口塔、绿色花饰立面和紫色转角楼沿街展开。',position:architecturePosition(WATER_WORLD.shops,V(34,42,11),.68),lookAt:V(...WATER_WORLD.shops)},
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
   { id: 'street', name: '积木街道', text: '青绿屋顶下，蓝白窗格连成一整条积木街道。穿过底层通道，看看彩色小屋与一旁的乐高乐园酒店。', position: streetPosition, lookAt: streetTarget },
   { id: 'hotel', name: '乐高乐园酒店', text: '红黄条纹塔柱连着斜向延伸的紫白客房长廊，后方庭院里有水池、棕榈树和蓝色遮阳棚。', position: hotelPosition, lookAt: hotelTarget },
@@ -171,7 +174,7 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
-  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall'].includes(landmarks[index].id);
+  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','motorboats','heartlake-shops'].includes(landmarks[index].id);
   document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
   const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
   locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);
