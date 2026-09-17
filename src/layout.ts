@@ -21,7 +21,7 @@ export const HEARTLAKE_RAILWAY = [
 
 export const HEARTLAKE_ROADS = {
   north: [[26, 11], [27, -2], [22, -20], [17.5, -34], [24, -46], [31, -49]],
-  south: [[26, 11], [30.5, 23], [28, 39], [28, 57], [27.5, 73], [34, 85], [48, 93], [59, 104], [63, 122], [62.2790697674, 150.4651162791]],
+  south: [[26, 11], [30.5, 23], [28, 39], [28, 57], [27.5, 73], [34, 85], [48, 93]],
   width: 5,
   pavementWidth: 9,
 } as const;
@@ -57,6 +57,13 @@ export function cityPoint(x: number, y: number, z: number): [number, number, num
 
 export function heartlakePoint(x: number, y: number, z: number) {
   return cityPoint(x + HEARTLAKE_OFFSET.x, y, z + HEARTLAKE_OFFSET.z);
+}
+
+/** The Monkie Kid entry shares the Heartlake road and garden bridge landing. */
+export const MONKIE_LAYOUT = { x: 38, z: 96 } as const;
+export function monkiePoint(x:number,y:number,z:number){return heartlakePoint(x+MONKIE_LAYOUT.x,y,z+MONKIE_LAYOUT.z);}
+export function overlapsMonkieDistrict(x:number,z:number,padding=0){
+  return z>MONKIE_LAYOUT.z+12-padding&&z<MONKIE_LAYOUT.z+171+padding&&x>MONKIE_LAYOUT.x-31-padding;
 }
 
 /** Used when planting the shared forecourt so the rotated auditorium stays clear. */

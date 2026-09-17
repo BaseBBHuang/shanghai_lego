@@ -3,7 +3,7 @@ import { Bricks, COURSE as H, palette as C } from './bricks';
 import { createEntrance } from './entrance';
 import { createBrickStreet } from './brick-street';
 import { ENTRANCE_LAYOUT } from './layout';
-import { createOuterAttractions } from './outer-attractions';
+import { createMonkieKid } from './monkie-kid';
 import { createBackPlaza } from './back-plaza';
 import { createCreativeWorld } from './creative-world';
 import { createLakefront } from './lakefront';
@@ -14,7 +14,7 @@ import { createWaterWorld } from './water-world';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
-export const PARK_BOUNDS = { minX: -254, maxX: 122, minZ: -266, maxZ: 62 } as const;
+export const PARK_BOUNDS = { minX: -254, maxX: 122, minZ: -328, maxZ: 62 } as const;
 
 export function createPark(): Park {
   const world = new THREE.Group();
@@ -61,12 +61,11 @@ export function createPark(): Park {
   pave([[60, 24], [69, 2], [67, -38], [96, -78], [96, -144], [80, -185], [78, -199]]);
   pave([[-69, 18], [-64, 4], [-65, -12]]);
   pave([[-69, 18], [-87, 11], [-108, 8], [-124, 5]]);
-  pave([[-48, -245], [-9, -253], [38, -248], [77, -227], [82, -204], [54, -192], [24, -201], [0, -189]]);
-  pave([[-24, -194], [0, -189], [35, -198], [67, -189]]);
+  pave([[67, -226], [82, -204], [54, -192], [24, -201], [0, -189]]);
 
   world.add(createEntrance());
   world.add(createBrickStreet());
-  const outer = createOuterAttractions();
+  const outer = createMonkieKid();
   const plaza = createBackPlaza();
   const creative = createCreativeWorld();
   const lakefront = createLakefront();

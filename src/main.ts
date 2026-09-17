@@ -4,9 +4,8 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } from 'lucide';
 import { createPark, PARK_BOUNDS } from './park';
-import { ENTRANCE_LAYOUT, heartlakePoint } from './layout';
+import { ENTRANCE_LAYOUT, heartlakePoint, monkiePoint } from './layout';
 import { BACK_PLAZA } from './back-plaza';
-import { ATTRACTIONS_OFFSET_Z } from './outer-attractions';
 import { CREATIVE_WORLD, OBSERVATION_TOWER } from './creative-world';
 import { LAKEFRONT } from './lakefront';
 import { RESTAURANT_WHARF } from './restaurant-wharf';
@@ -108,7 +107,6 @@ const restaurantTarget = V(...RESTAURANT_WHARF.restaurantTarget);
 const restaurantPosition = () => restaurantTarget.clone().add(V(11, 60, 84).multiplyScalar(Math.max(1.1, 1.4 / camera.aspect)));
 const wharfTarget = V(...RESTAURANT_WHARF.wharfTarget);
 const wharfPosition = () => wharfTarget.clone().add(V(-13, 36, 47).multiplyScalar(Math.max(1, 1.1 / camera.aspect)));
-const outer = (x: number, y: number, z: number) => V(x, y, z + ATTRACTIONS_OFFSET_Z);
 const creativeTarget = V(CREATIVE_WORLD.x, 11, CREATIVE_WORLD.z);
 const creativePosition = () => creativeTarget.clone().add(V(26, 94, 126).multiplyScalar(Math.max(1.1, 1.35 / camera.aspect)));
 const coasterTarget = V(-38, 15, CREATIVE_WORLD.z - 4);
@@ -158,10 +156,10 @@ const landmarks: Landmark[] = [
   { id: 'creative', name: '创想世界', text: '红帽小人守在展馆入口，巨型彩色积木围起宽阔的绿色屋顶。红色飞车轨道绕过两侧，白色步桥连接湖畔广场。', position: creativePosition, lookAt: creativeTarget },
   { id: 'coaster', name: '乐高大飞车', text: '红色双轨绕着创想世界起伏盘旋，彩色列车穿过高弯与回环，沿河岸驶向下一段旅程。', position: coasterPosition, lookAt: coasterTarget },
   { id: 'observation', name: '乐高乐园观光塔', text: '彩色积木拼成细长塔身，环形观景舱缓缓升降、旋转，从高处俯瞰展馆、河道与整个乐园。', position: observationPosition, lookAt: observationTarget },
-  { id: 'castle', name: '积木城堡', text: '错缝砌起城墙，紫色阶梯屋顶与黄色旗帜，组成属于你的骑士王国。', position: outer(84, 30, -1), lookAt: outer(54, 8, -32) },
-  { id: 'wheel', name: '欢乐摩天轮', text: '彩色积木座舱缓缓升起，从最高点看一看砖块搭建的整个世界。', position: outer(-28, 27, 5), lookAt: outer(-51, 16, -30) },
-  { id: 'water', name: '水上乐园', text: '蓝色光面砖拼成水池，彩色积木滑梯带来清凉的想象。', position: outer(46, 29, -5), lookAt: outer(24, 5, -32) },
-  { id: 'adventure', name: '冒险岛', text: '穿过积木树林，探索沙色城墙和绿屋顶下的新故事。', position: outer(106, 25, 16), lookAt: outer(78, 6, -8) },
+  { id:'monkie-kid',name:'乐高悟空小侠',text:'紫粉色街屋与绿色大馆围绕粉色步行轴线，翘檐门楼面向河岸。穿过石柱门架，游船沿花果山滑道驶入碧蓝水湾。',position:()=>V(...monkiePoint(37,4,73)).add(V(178,246,20).multiplyScalar(Math.max(.83,.46/camera.aspect))),lookAt:V(...monkiePoint(37,4,73))},
+  { id:'monkie-street',name:'悟空小侠积木街屋',text:'连续错层的紫粉色平顶、蓝绿女儿墙与彩色店招，连接青瓦门楼和临水回廊。',position:architecturePosition(monkiePoint(19,5,70),V(63,93,12),.58),lookAt:V(...monkiePoint(19,5,70))},
+  { id:'flower-fruit-mountain',name:'花果山冒险',text:'灰白积木山峰围绕高位洞口，双轨滑道落入水湾，黄色漂流船穿过岛屿、瀑布和石拱洞。',position:architecturePosition(monkiePoint(71,6,31),V(71,91,12),.65),lookAt:V(...monkiePoint(71,6,31))},
+  { id:'monkie-hall',name:'悟空小侠绿色大馆',text:'绿色砖墙上叠起红黄蓝腰线，宽大的粉紫色屋顶带折角女儿墙，彩色招牌沿入口一字展开。',position:architecturePosition(monkiePoint(43,7,138),V(63,77,20),.7),lookAt:V(...monkiePoint(43,7,138))},
 ];
 function landmarkPosition(index: number) {
   const position = landmarks[index].position;
@@ -178,7 +176,7 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
-  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall'].includes(landmarks[index].id);
+  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall','monkie-kid','monkie-street','flower-fruit-mountain','monkie-hall'].includes(landmarks[index].id);
   document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
   const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
   locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);

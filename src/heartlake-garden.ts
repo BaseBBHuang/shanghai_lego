@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Bricks } from './bricks';
-import { HEARTLAKE_ROADS } from './layout';
+import { HEARTLAKE_ROADS, overlapsMonkieDistrict } from './layout';
 import { createHeartlakeRiverCurve } from './river-layout';
 export { createHeartlakeRiverCurve } from './river-layout';
 
@@ -94,6 +94,7 @@ export function createHeartlakeGarden(road:THREE.CatmullRomCurve3,railway:THREE.
   }
   const pathSamples=paths.map(p=>({points:p.curve.getSpacedPoints(150),width:p.width}));
   function clear(x:number,z:number,r:number){
+    if(overlapsMonkieDistrict(x,z,r))return false;
     if(distance(roadSamples,x,z)<HEARTLAKE_ROADS.pavementWidth/2+r||distance(railSamples,x,z)<1.5+r)return false;
     if(distance(riverSamples,x,z)<5.7+r)return false;
     if(pathSamples.some(p=>distance(p.points,x,z)<p.width/2+r))return false;
