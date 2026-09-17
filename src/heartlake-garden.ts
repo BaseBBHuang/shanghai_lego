@@ -62,14 +62,14 @@ export function createHeartlakeGarden(road:THREE.CatmullRomCurve3,railway:THREE.
     const c=curve(points);paths.push({curve:c,width});ribbon(name,c,width,y,C.cream);return c;
   }
   path('Miniature to Creative World promenade',[[-22,96],[-29,103],[-36,116],[-39,131],[-47,147],[-59,155]],5.8);
-  path('Bridge garden fork',[[-39,131],[-31,133],[-22,140]],5.6);
-  path('Bridge island to exhibit hall',[[-22,140],[-30,149],[-43,157],[-59,155]],5.6);
-  path('Roadside bridge approach',[[35,105],[39,102],[43,97],[48,93]],6.2);
+  path('Bridge garden fork',[[-39,131],[-27,139],[-14,150]],5.6);
+  path('Bridge island to exhibit hall',[[-14,150],[-28,157],[-43,160],[-59,155]],5.6);
+  path('Roadside bridge approach',[[33,181],[37,183],[41,182],[43,179]],6.2);
   path('Miniature riverside lookout',[[-32,108],[-23,112],[-18,104],[-23,99]],2.8);
   path('Inner woodland garden loop',[[-37,120],[-29,122],[-26,130],[-31,137]],2.5);
-  patch('Bridge outer landing',[[32,103],[36,99],[41,100],[42,104],[37,108],[33,108]],.315,C.cream);
+  patch('Bridge outer landing',[[30,179],[34,177],[38,179],[39,183],[35,186],[31,184]],.315,C.cream);
   // Blue rails follow a shallow raised deck; its low ends meet the cream paths flush.
-  const bridge=curve([[-22,140],[-7.75,131.25],[6.5,122.5],[20.75,113.75],[35,105]]);
+  const bridge=curve([[-14,150],[-2.25,157.75],[9.5,165.5],[21.25,173.25],[33,181]]);
   const deckHeight=(u:number)=>.32+3.8*THREE.MathUtils.smoothstep(Math.min(u,1-u),0,.2);
   const deck=ribbon('Diagonal garden footbridge deck',bridge,6.2,p=>{
     const a=bridge.points[0],q=bridge.points[4],u=THREE.MathUtils.clamp(((p.x-a.x)*(q.x-a.x)+(p.z-a.z)*(q.z-a.z))/a.distanceToSquared(q),0,1);

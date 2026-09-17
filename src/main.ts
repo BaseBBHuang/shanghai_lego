@@ -33,12 +33,12 @@ app.innerHTML = `
       <p class="intro-text">从彩色砖块到欢笑的小人，每一处惊喜都由积木搭建。走进乐高乐园，开启你的想象之旅。</p>
       <div class="brick-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </section>
-    <nav class="view-switch" aria-label="查看模式"><button class="mode active" data-mode="overview" aria-pressed="true" aria-label="全景预览"><i data-lucide="orbit"></i><span>全景预览</span></button><button class="mode" data-mode="walk" aria-pressed="false" aria-label="第一人称"><i data-lucide="move-3d"></i><span>第一人称</span></button></nav>
+    <nav class="view-switch" aria-label="查看模式"><button class="mode active" data-mode="overview" aria-pressed="true" aria-label="全景预览"><i data-lucide="orbit"></i><span>全景预览</span></button><button class="mode" data-mode="walk" aria-pressed="false" aria-label="自由视角"><i data-lucide="move-3d"></i><span>自由视角</span></button></nav>
     <section class="panel" id="placePanel"><div class="panel-top"><div><p class="panel-label">NOW EXPLORING</p><p class="place-name">乐高乐园</p></div><span class="place-number">01</span></div><p class="place-desc"></p><div class="meter"><div class="track"><i></i></div><span></span></div></section>
     <div class="places" id="places" aria-label="园区地标"></div>
-    <div class="hint" id="hint"><i class="mouse"></i>拖动旋转视角 · 滚动缩放</div>
-    <div class="controls"><button class="control" id="resetBtn" aria-label="重置镜头"><i data-lucide="rotate-ccw"></i><span>重置视角</span></button><button class="control primary" id="tourBtn"><i data-lucide="footprints"></i><span>开始游览</span></button></div>
-    <div class="exit-guide" id="exitGuide">W A S D / 方向键移动 · 鼠标环顾四周 · ESC 释放鼠标</div>
+    <div class="hint" id="hint"><i class="mouse"></i>左键旋转 · 右键平移 · 滚轮缩放</div>
+    <div class="controls"><button class="control" id="resetBtn" aria-label="重置镜头"><i data-lucide="rotate-ccw"></i><span>重置视角</span></button><button class="control primary" id="tourBtn"><i data-lucide="footprints"></i><span>自由探索</span></button></div>
+    <div class="exit-guide" id="exitGuide">W A S D / 方向键移动 · Q / E 升降 · Shift 加速 · 鼠标环顾 · ESC 释放鼠标</div>
     <div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="园区地图" aria-hidden="true"><div class="map-card"><img src="/park-reference.webp" alt="上海乐高乐园度假区参考地图" /><button class="round-button" id="closeMap" aria-label="关闭地图"><i data-lucide="x"></i></button></div></div>
   </main>`;
 createIcons({ icons: { Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } });
@@ -79,9 +79,11 @@ const park = createPark(); scene.add(park.world);
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true; orbit.dampingFactor = .065;
-orbit.minDistance = 18; orbit.maxDistance = 1400;
-orbit.maxPolarAngle = Math.PI * .47;
+orbit.enablePan = true; orbit.screenSpacePanning = true; orbit.zoomToCursor = true;
+orbit.minDistance = 3; orbit.maxDistance = 1800;
+orbit.maxPolarAngle = Math.PI * .495;
 const walker = new PointerLockControls(camera, renderer.domElement);
+walker.pointerSpeed = .75;
 const clock = new THREE.Clock();
 const keys = new Set<string>();
 let firstPerson = false;
@@ -157,6 +159,7 @@ const landmarks: Landmark[] = [
   { id: 'coaster', name: '乐高大飞车', text: '红色双轨绕着创想世界起伏盘旋，彩色列车穿过高弯与回环，沿河岸驶向下一段旅程。', position: coasterPosition, lookAt: coasterTarget },
   { id: 'observation', name: '乐高乐园观光塔', text: '彩色积木拼成细长塔身，环形观景舱缓缓升降、旋转，从高处俯瞰展馆、河道与整个乐园。', position: observationPosition, lookAt: observationTarget },
   { id:'monkie-kid',name:'乐高悟空小侠',text:'紫粉色街屋与绿色大馆围绕粉色步行轴线，翘檐门楼面向河岸。穿过石柱门架，游船沿花果山滑道驶入碧蓝水湾。',position:()=>V(...monkiePoint(37,4,73)).add(V(178,246,20).multiplyScalar(Math.max(.83,.46/camera.aspect))),lookAt:V(...monkiePoint(37,4,73))},
+  { id:'monkie-waterway',name:'悟空小侠连通水道',text:'黄色船水湾穿过入口步桥，沿蓝紫色街屋外侧的河湾汇入主河。下方斜桥跨过连续的水面。',position:()=>V(...monkiePoint(-9,3,33)).add(V(92,142,4).multiplyScalar(Math.max(.85,.76/camera.aspect))),lookAt:V(...monkiePoint(-9,3,33))},
   { id:'monkie-street',name:'悟空小侠积木街屋',text:'连续错层的紫粉色平顶、蓝绿女儿墙与彩色店招，连接青瓦门楼和临水回廊。',position:architecturePosition(monkiePoint(19,5,70),V(63,93,12),.58),lookAt:V(...monkiePoint(19,5,70))},
   { id:'flower-fruit-mountain',name:'花果山冒险',text:'灰白积木山峰围绕高位洞口，双轨滑道落入水湾，黄色漂流船穿过岛屿、瀑布和石拱洞。',position:architecturePosition(monkiePoint(71,6,31),V(71,91,12),.65),lookAt:V(...monkiePoint(71,6,31))},
   { id:'monkie-hall',name:'悟空小侠绿色大馆',text:'绿色砖墙上叠起红黄蓝腰线，宽大的粉紫色屋顶带折角女儿墙，彩色招牌沿入口一字展开。',position:architecturePosition(monkiePoint(43,7,138),V(63,77,20),.7),lookAt:V(...monkiePoint(43,7,138))},
@@ -176,7 +179,7 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
-  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall','monkie-kid','monkie-street','flower-fruit-mountain','monkie-hall'].includes(landmarks[index].id);
+  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall','monkie-kid','monkie-waterway','monkie-street','flower-fruit-mountain','monkie-hall'].includes(landmarks[index].id);
   document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
   const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
   locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);
@@ -219,27 +222,31 @@ function updateModeUI() {
   document.querySelector('#intro')!.classList.toggle('hidden', firstPerson || activeLandmark !== 0);
   document.querySelector<HTMLElement>('#exitGuide')!.style.display = firstPerson ? 'block' : 'none';
 }
-function activateOverview() {
+function activateOverview(reset = false) {
+  const viewDirection = new THREE.Vector3();
+  camera.getWorldDirection(viewDirection);
   firstPerson = false; keys.clear(); walker.unlock(); orbit.enabled = true; updateModeUI();
-  document.querySelector('#hint')!.innerHTML = '<i class="mouse"></i>拖动旋转视角 · 滚动缩放';
-  setLandmark(0);
+  document.querySelector('#hint')!.innerHTML = '<i class="mouse"></i>左键旋转 · 右键平移 · 滚轮缩放';
+  if (reset) setLandmark(0);
+  else {
+    targetView = null;
+    orbit.target.copy(camera.position).addScaledVector(viewDirection, 30);
+    orbit.update();
+    document.querySelector('.experience')!.classList.remove('coast-view');
+  }
 }
 function activateWalk() {
   targetView = null; orbit.enabled = false;
-  if (!firstPerson) {
-    camera.position.set(ENTRANCE_LAYOUT.axisX, 4.3, ENTRANCE_LAYOUT.gateZ + 10);
-    camera.lookAt(ENTRANCE_LAYOUT.axisX, 4.3, ENTRANCE_LAYOUT.streetRearZ);
-  }
   firstPerson = true; updateModeUI();
-  setLandmark(0);
-  document.querySelector('#hint')!.textContent = '点击画面进入游览';
+  setLandmark(activeLandmark);
+  document.querySelector('#hint')!.textContent = '点击画面进入自由视角';
   walker.lock();
 }
 document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => button.addEventListener('click', () => button.dataset.mode === 'walk' ? activateWalk() : activateOverview()));
 document.querySelector('#tourBtn')!.addEventListener('click', activateWalk);
-document.querySelector('#resetBtn')!.addEventListener('click', activateOverview);
+document.querySelector('#resetBtn')!.addEventListener('click', () => activateOverview(true));
 walker.addEventListener('unlock', () => { keys.clear(); if (firstPerson) document.querySelector('#hint')!.textContent = '点击画面继续游览 · 或选择全景预览'; });
-walker.addEventListener('lock', () => { document.querySelector('#hint')!.textContent = 'W A S D / 方向键移动'; });
+walker.addEventListener('lock', () => { document.querySelector('#hint')!.textContent = 'W A S D 移动 · Q / E 升降 · Shift 加速'; });
 renderer.domElement.addEventListener('click', () => { if (firstPerson && !walker.isLocked) walker.lock(); });
 
 const mapModal = document.querySelector('#mapModal')!;
@@ -252,7 +259,7 @@ document.querySelector('#mapBtn')!.addEventListener('click', () => toggleMap(tru
 document.querySelector('#closeMap')!.addEventListener('click', () => toggleMap(false));
 mapModal.addEventListener('click', event => { if (event.target === mapModal) toggleMap(false); });
 addEventListener('keydown', event => {
-  if (firstPerson && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+  if (firstPerson && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE'].includes(event.code)) event.preventDefault();
   keys.add(event.code);
   if (event.code === 'Escape' && mapModal.classList.contains('show')) toggleMap(false);
   if(event.code==='Escape'){
@@ -266,11 +273,14 @@ function updateWalk(delta: number) {
   if (!walker.isLocked) return;
   const forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
   const right = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
-  const speed = 11 * delta / (Math.hypot(forward, right) || 1);
+  const vertical = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
+  const moveSpeed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 56 : 16;
+  const speed = moveSpeed * delta / (Math.hypot(forward, right, vertical) || 1);
   walker.moveForward(forward * speed); walker.moveRight(right * speed);
-  camera.position.x = THREE.MathUtils.clamp(camera.position.x, PARK_BOUNDS.minX + 4, PARK_BOUNDS.maxX - 4);
-  camera.position.z = THREE.MathUtils.clamp(camera.position.z, PARK_BOUNDS.minZ + 4, PARK_BOUNDS.maxZ - 4);
-  camera.position.y = 4.3;
+  camera.position.y += vertical * speed;
+  camera.position.x = THREE.MathUtils.clamp(camera.position.x, PARK_BOUNDS.minX - 160, PARK_BOUNDS.maxX + 160);
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z, PARK_BOUNDS.minZ - 160, PARK_BOUNDS.maxZ + 160);
+  camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.5, 500);
 }
 function animate(time = 0) {
   const elapsed = clock.getDelta();

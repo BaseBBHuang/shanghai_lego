@@ -4,8 +4,9 @@ import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import fontData from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { Bricks } from './bricks';
-import { frontLakeWidening, overlapsFrontBridge } from './lakefront';
-import { CREATIVE_WORLD, createCreativeRiverCurve } from './river-layout';
+import { overlapsFrontBridge } from './lakefront';
+import { CREATIVE_WORLD, createCreativeRiverCurve, RIVER_WATER_COLOR, RIVER_WATER_Y } from './river-layout';
+import { connectedRiverPolygons, polygonShapes } from './river-surface';
 export { CREATIVE_WORLD, createCreativeRiverCurve } from './river-layout';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -289,19 +290,13 @@ export function createCreativeWorld() {
   gb.finish();
 
   // The river loops around the island and meets the existing lake at its southern edge.
-  function riverRibbon(name:string,halfWidth:number,y:number,color:string) {
-    const vertices:number[]=[],indices:number[]=[];
-    for(let i=0;i<=500;i++) {
-      const u=i/500,p=river.getPointAt(u),side=V().crossVectors(river.getTangentAt(u),V(0,1,0)).normalize();
-      for(const d of [-halfWidth-frontLakeWidening(p.x,p.z),halfWidth]) vertices.push(p.x+side.x*d,y,p.z+side.z*d);
-      if(i<500)indices.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);
-    }
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
-    const object=mesh(name,geometry,color);object.material.side=THREE.DoubleSide;return object;
+  function riverSurface(name:string,padding:number,y:number,color:string) {
+    const geometry=new THREE.ShapeGeometry(polygonShapes(connectedRiverPolygons(padding)));geometry.rotateX(-Math.PI/2);
+    const object=mesh(name,geometry,color,0,y);object.castShadow=false;return object;
   }
-  riverRibbon('Green riverbank',5.7,.11,'#83b763');
-  const water=riverRibbon('Creative World river',4.4,.185,C.water);
-  water.material=new THREE.MeshPhysicalMaterial({color:C.water,roughness:.25,metalness:.08,clearcoat:.4,side:THREE.DoubleSide});
+  riverSurface('Green riverbank',1.3,.11,'#83b763');
+  const water=riverSurface('Creative World river',0,RIVER_WATER_Y,RIVER_WATER_COLOR);
+  water.material=new THREE.MeshPhysicalMaterial({color:RIVER_WATER_COLOR,roughness:.25,metalness:.08,clearcoat:.4,side:THREE.DoubleSide});
   water.userData.connectedFrontLake=true;
   for(let i=0;i<95;i++) {
     const u=i/95,p=river.getPointAt(u),tangent=river.getTangentAt(u),a=p.clone().addScaledVector(tangent,-1),b=p.clone().addScaledVector(tangent,1.4);

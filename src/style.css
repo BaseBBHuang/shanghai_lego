@@ -66,7 +66,10 @@ h1 { max-width: 360px; margin: 0; font-size: clamp(31px, 3.4vw, 48px); line-heig
 
 button:focus-visible { outline: 3px solid #0063bd; outline-offset: 4px; }
 .coast-search,.coast-locate,.coast-search-field { display: none; }
-.coast-view .topbar,.coast-view .view-switch,.coast-view .panel,.coast-view .controls,.coast-view .hint,.coast-view .places { display:none; }
+.coast-view .topbar,.coast-view .panel,.coast-view .hint,.coast-view .places { display:none; }
+.coast-view .view-switch { top:142px; right:4.2%; }
+.coast-view .controls { top:auto; right:4.2%; bottom:132px; }
+.coast-view.search-open .view-switch { top:24px; right:calc(4.2% + 110px); }
 .coast-view .coast-search,.coast-view .coast-locate { position:absolute; z-index:6; display:flex; align-items:center; justify-content:center; border:0; background:#fff; color:#242443; cursor:pointer; }
 .coast-search { top:0; right:4.2%; width:94px; height:128px; border-radius:0 0 27px 27px; flex-direction:column; gap:10px; font-size:24px; }
 .coast-search svg { width:36px; height:36px; stroke-width:1.6; }
@@ -84,6 +87,9 @@ button:focus-visible { outline: 3px solid #0063bd; outline-offset: 4px; }
   .coast-locate svg { width:32px; height:32px; }
   .coast-view.search-open .coast-search-field { top:105px; }
   .coast-view.search-open .places { top:155px; max-height:calc(100dvh - 260px); }
+  .coast-view .view-switch { top:105px; right:4.2%; }
+  .coast-view .controls { right:4.2%; bottom:105px; }
+  .coast-view.search-open .view-switch { top:22px; right:calc(4.2% + 80px); }
 }
 .control.primary { background: #db221e; border-color: #db221e; }
 .control.primary:hover { background: #be1717; }

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Bricks } from './bricks';
-import { CITY_LAYOUT, monkiePoint } from './layout';
-import { CREATIVE_WORLD, createCreativeRiverCurve } from './river-layout';
+import { CITY_LAYOUT, HEARTLAKE_ROADS, MONKIE_LAYOUT, monkiePoint } from './layout';
+import { CLOUD_BASIN_WIDTH, createCloudBasinCurve, createCreativeRiverCurve, creativeToMonkie, RIVER_WATER_Y } from './river-layout';
+import { monkieLandShapes } from './river-surface';
 
 type Point=readonly [number,number];
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -18,12 +19,20 @@ export function createMonkieKid(){
   }
   function group(name:string,x=0,z=0,y=0){const g=new THREE.Group();g.name=name;g.position.set(x,y,z);world.add(g);return g;}
   function curve(points:readonly Point[],closed=false){const c=new THREE.CatmullRomCurve3(points.map(([x,z])=>V(x,0,z)),closed,'catmullrom',.32);c.arcLengthDivisions=1000;return c;}
-  function slab(name:string,points:readonly Point[],y:number,h:number,color:string,parent:THREE.Object3D=world){
+  function slab(name:string,points:readonly Point[],y:number,h:number,color:string,parent:THREE.Object3D=world,clipRiver=false){
     const s=new THREE.Shape();points.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));s.closePath();
-    const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);const m=mesh(name,g,color,parent);m.position.y=y;return m;
+    const shapes=clipRiver?monkieLandShapes(points):s;
+    const g=new THREE.ExtrudeGeometry(shapes,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);const m=mesh(name,g,color,parent);m.position.y=y;return m;
   }
   function organic(name:string,points:readonly Point[],y:number,color:string){return slab(name,curve(points,true).getPoints(points.length*12).map(p=>[p.x,p.z] as Point),y,.04,color);}
-  function ribbon(name:string,c:THREE.Curve<THREE.Vector3>,width:number,y:number,color:string){
+  function ribbon(name:string,c:THREE.Curve<THREE.Vector3>,width:number,y:number,color:string,clipRiver=false){
+    if(clipRiver){
+      const outline:Point[]=[];
+      for(const side of [-1,1])for(let i=0;i<=200;i++){
+        const u=side<0?i/200:1-i/200,p=c.getPointAt(u),t=c.getTangentAt(u);outline.push([p.x+t.z*width/2*side,p.z-t.x*width/2*side]);
+      }
+      return slab(name,outline,y-.02,.02,color,world,true);
+    }
     const p:number[]=[],idx:number[]=[];
     for(let i=0;i<=400;i++){const a=c.getPointAt(i/400),t=c.getTangentAt(i/400);for(const d of [-width/2,width/2])p.push(a.x+t.z*d,a.y+y,a.z-t.x*d);if(i<400){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return mesh(name,g,color);
@@ -69,13 +78,13 @@ export function createMonkieKid(){
 
   // A single forecourt joins the existing road and garden bridge at the stone portal.
   organic('Monkie Kid landscaped base',[[-33,20],[-18,-12],[14,-26],[66,-24],[100,-8],[108,30],[108,111],[96,161],[75,173],[3,171],[-30,143],[-36,90]],-.07,C.grass);
-  slab('Monkie Kid continuous cream plaza',[[-5,-8],[43,-8],[46,14],[39,22],[32,32],[31,44],[40,48],[51,56],[52,91],[59,101],[59,124],[82,126],[82,158],[15,160],[-2,144],[-9,126],[-26,117],[-25,86],[-20,73],[-18,12]],.19,.13,C.cream);
-  ribbon('Heartlake road to stone entry',curve([[10,-3],[15,0],[24,4],[28,15]]),9,.32,C.cream);
+  slab('Monkie Kid continuous cream plaza',[[-5,-8],[43,-8],[46,14],[39,22],[32,32],[31,44],[40,48],[51,56],[52,91],[59,101],[59,124],[82,126],[82,158],[15,160],[-2,144],[-9,126],[-26,117],[-25,86],[-20,73],[-18,12]],.19,.13,C.cream,world,true);
+  ribbon('Heartlake road to stone entry',curve([[19,-3],[19,1],[18,5]]),9,.32,C.cream,true);
   const pinkLines:Point[][]=[[[26,13],[26,24],[19,24],[19,50],[24,50],[24,65],[19,65],[19,94],[24,94],[24,123],[11,123],[11,135]],[[19,65],[-3,65],[-3,86]],[[19,94],[47,94],[47,123],[24,123]],[[11,123],[-15,123],[-15,96]],[[24,123],[55,123],[55,132]]];
   for(const points of pinkLines){for(let i=1;i<points.length;i++){const a=points[i-1],q=points[i],p=b.at((a[0]+q[0])/2,.326,(a[1]+q[1])/2,Math.atan2(-(q[1]-a[1]),q[0]-a[0]));p.box(0,0,0,Math.hypot(q[0]-a[0],q[1]-a[1])+1.7,.017,1.7,C.rose);}}
 
   // Entrance stone sentinels and yellow diagonal staff, as seen beside the bridge.
-  const gate=group('Stone portal from Heartlake',10,-3);gate.rotation.y=-.55;const gb=new Bricks(gate);
+  const gate=group('Stone portal from Heartlake',-40,15);gate.rotation.y=Math.PI/2;const gb=new Bricks(gate);
   for(const x of [-5.9,5.9]){gb.box(x,.32,0,2.1,.45,2.2,C.stone);rock(x,.77,0,2,5.8,1.6,3,gate);rock(x+.25,5.5,0,1.6,2.5,1.6,5,gate);gb.box(x,2.1,.9,.5,1.1,.2,C.green);}
   gb.beam(V(-5.8,6.9,0),V(6.1,8.1,0),.25,.3,C.yellow);gb.beam(V(2.5,7.75,0),V(5.2,8.05,0),.29,.34,C.red);sign(gate,'悟空小侠',0,7.3,.18,7.7,1.05,C.yellow,C.red);gb.finish();
 
@@ -141,26 +150,25 @@ export function createMonkieKid(){
   for(let i=0;i<12;i++)rb.box(-12.1,.34,8-i*.62,2.1,.27+i*.43,.64,C.blue);
   rb.finish();
 
-  // Architectural canal follows the outside of the row houses and joins the existing river.
-  const mainRiver=createCreativeRiverCurve(),localOrigin=monkiePoint(0,0,0);
-  const toLocal=(p:THREE.Vector3)=>V(-(p.z+CREATIVE_WORLD.z-localOrigin[2])/CITY_LAYOUT.scale,0,(p.x-localOrigin[0])/CITY_LAYOUT.scale);
-  function riverAtZ(z:number){let best=V(),distance=Infinity;for(let i=0;i<1400;i++){const p=toLocal(mainRiver.getPointAt(i/1400));if(p.x>0)continue;const d=Math.abs(p.z-z);if(d<distance){distance=d;best=p;}}return best;}
-  const start=riverAtZ(27),end=riverAtZ(143);
-  const canal=curve([[start.x,start.z],[-27,30],[-24,48],[-23,69],[-22,94],[-21,113],[-27,132],[end.x,end.z]]);
-  ribbon('Monkie canal grassy bank',canal,9.3,.11,'#78ab5a');
-  const canalWater=ribbon('Monkie canal connected blue water',canal,7.6,.185,C.water);canalWater.castShadow=false;
-  const frontage=curve([[-17.5,75],[-16.5,90],[-16,111],[-20,123]]);ribbon('Canal shop quay',frontage,3.2,.34,C.cream);
-  for(const [x,z,color] of [[-14,80,C.gold],[-14,91,C.blue],[-15,115,C.orange]] as const){
+  // The shared river surface owns the complete S bend and the open boat-basin inlet.
+  const mainRiver=createCreativeRiverCurve(),riverSamples=mainRiver.getSpacedPoints(1600).map(creativeToMonkie);
+  const flightCurve=createCloudBasinCurve(),basinSamples=flightCurve.getSpacedPoints(240);
+  const frontage=curve([[-16.5,95],[-19,112],[-25,127]]);ribbon('Canal shop quay',frontage,3.2,.34,C.cream,true);
+  for(const [x,z,color] of [[-15,115,C.gold],[-21,127,C.blue]] as const){
     const kiosk=group('Canal tiled pavilion',x,z),kb=new Bricks(kiosk);kb.box(0,.32,0,4.8,.3,4.5,C.cream);
     for(const dx of [-1.8,1.8])for(const dz of [-1.6,1.6])kb.box(dx,.62,dz,.18,2.5,.18,C.red);
     canopy(kiosk,kb,0,0,5.2,5.2,3.15,color,C.gold);kb.finish();
   }
-  // An actual arch spans the canal, leaving its boat channel open underneath.
-  const canalBridge=group('Grey arched canal bridge',-23,63);const cb=new Bricks(canalBridge);
-  for(let i=0;i<22;i++){
-    const x=-7+i*14/22,nx=-7+(i+1)*14/22,y=.36+2.15*Math.sin(i/22*Math.PI),ny=.36+2.15*Math.sin((i+1)/22*Math.PI);
-    cb.beam(V(x,y-.18,0),V(nx,ny-.18,0),.36,4.1,C.stone);
-    for(const z of [-1.95,1.95]){cb.box(x,y,z,.18,1.1,.18,'#858f89');cb.beam(V(x,y+1.1,z),V(nx,ny+1.1,z),.16,.18,'#aab2a2');}
+  // A raised entrance walk crosses both the river and its inlet without filling the channel.
+  const entryBridge=curve([[-38,15],[-27,13],[-15,10],[-3,7],[18,5]]),cb=new Bricks(world);
+  const entryHeight=(u:number)=>.34+2.8*THREE.MathUtils.smoothstep(Math.min(u,1-u),0,.22);
+  for(let i=0;i<72;i++){
+    const u=i/72,v=(i+1)/72,p=entryBridge.getPointAt(u),q=entryBridge.getPointAt(v),t=entryBridge.getTangentAt(u),nt=entryBridge.getTangentAt(v);
+    p.y=entryHeight(u);q.y=entryHeight(v);cb.beam(p,q,.22,4.6,C.cream);
+    for(const side of [-1,1]){
+      const a=p.clone().add(V(t.z*2.2*side,.22,-t.x*2.2*side)),next=q.clone().add(V(nt.z*2.2*side,.22,-nt.x*2.2*side));
+      cb.cylinder(a.x,a.y,a.z,.055,.9,C.teal);cb.beam(a.clone().add(V(0,.9,0)),next.clone().add(V(0,.9,0)),.065,.07,C.teal);
+    }
   }
   cb.finish();
 
@@ -227,14 +235,18 @@ export function createMonkieKid(){
   lb.finish();st.finish();updates.push(t=>lift.position.y=2.2+(Math.sin(t*.00038)+1)*4.6);
 
   // Upper pavilion and narrow blue flight basin, with a warm ochre upturned roof.
-  const flight=group('Cloud flight pavilion',37,-10),fb=new Bricks(flight);
-  fb.box(0,.32,0,26,.25,12,C.cream);for(const x of [-11,-5.5,0,5.5,11])for(const z of [-4,4])fb.box(x,.57,z,.25,5.1,.25,C.gold);
-  canopy(flight,fb,0,0,28,13,5.7,'#bdbe79',C.gold);sign(flight,'云霄历险',0,5.1,4.22,11,1.2,C.red,C.yellow);fb.finish();
-  const flightCurve=curve([[18,0],[18,10],[24,15],[38,12],[44,8]]);ribbon('Cloud flight blue basin',flightCurve,7,.39,C.water);
-  for(const side of [-1,1])for(let i=0;i<=55;i++){const p=flightCurve.getPointAt(i/55),t=flightCurve.getTangentAt(i/55),x=p.x+t.z*3*side,z=p.z-t.x*3*side;b.cylinder(x,.25,z,.065,1.1,C.blue);if(i<55){const q=flightCurve.getPointAt((i+1)/55);b.beam(V(x,1.35,z),V(q.x+t.z*3*side,1.35,q.z-t.x*3*side),.08,.08,C.blue);}}
+  const flight=group('Cloud flight pavilion',-9,-14),fb=new Bricks(flight);
+  fb.box(0,.32,0,22,.25,12,C.cream);for(const x of [-9,-4.5,0,4.5,9])for(const z of [-4,4])fb.box(x,.57,z,.25,5.1,.25,C.gold);
+  canopy(flight,fb,0,0,24,13,5.7,'#bdbe79',C.gold);sign(flight,'云霄历险',0,5.1,4.22,11,1.2,C.red,C.yellow);fb.finish();
+  // Rails stop before the junction; there is no wall across the inlet mouth.
+  for(const side of [-1,1])for(let i=0;i<38;i++){
+    const u=i/55,v=(i+1)/55,p=flightCurve.getPointAt(u),q=flightCurve.getPointAt(v),t=flightCurve.getTangentAt(u),nt=flightCurve.getTangentAt(v),d=(CLOUD_BASIN_WIDTH/2+.13)*side;
+    const a=V(p.x+t.z*d,.24,p.z-t.x*d),next=V(q.x+nt.z*d,.24,q.z-nt.x*d);
+    b.cylinder(a.x,a.y,a.z,.055,.73,C.blue);b.beam(a.clone().add(V(0,.73,0)),next.clone().add(V(0,.73,0)),.065,.065,C.blue);
+  }
   const cloud=group('Animated cloud flight gondola'),cl=new Bricks(cloud);cl.box(0,.38,0,2.5,.45,7.7,C.yellow);
   for(const x of [-1.15,1.15])cl.box(x,.82,0,.22,.5,7.3,C.gold);for(let i=0;i<5;i++){cl.box(0,.84,-2.8+i*1.4,2,.65,.3,C.red);person(cl,0,.85,-2.5+i*1.4,i%2?C.blue:C.white);}cl.finish();
-  updates.push(t=>{const u=.2+(Math.sin(t*.00019)+1)*.28,p=flightCurve.getPointAt(u),v=flightCurve.getTangentAt(u);cloud.position.set(p.x,.05,p.z);cloud.rotation.y=Math.atan2(v.x,v.z);});
+  updates.push(t=>{const u=.1+(Math.sin(t*.00019)+1)*.09,p=flightCurve.getPointAt(u),v=flightCurve.getTangentAt(u);cloud.position.set(p.x,RIVER_WATER_Y-.38,p.z);cloud.rotation.y=Math.atan2(v.x,v.z);});
 
   // Mountain flume lagoon wraps a long planted island before entering the rear show building.
   organic('Flower Fruit Mountain blue lagoon',[[45,21],[61,12],[87,12],[97,29],[96,47],[89,63],[91,86],[92,105],[79,117],[63,116],[52,103],[55,89],[49,74],[45,57],[40,40]],.16,C.water);
@@ -299,7 +311,10 @@ export function createMonkieKid(){
 
   // Border planting is intentionally separate from the public courts and boat channels.
   const foliage:{p:THREE.Vector3;s:THREE.Vector3;c:THREE.Color}[]=[];
+  const roadSamples=new THREE.CatmullRomCurve3(HEARTLAKE_ROADS.south.map(([x,z])=>V(x-MONKIE_LAYOUT.x,0,z-MONKIE_LAYOUT.z)),false,'catmullrom',.42).getSpacedPoints(300);
   function tree(x:number,z:number,s=1,conifer=false){
+    if(riverSamples.some(p=>Math.hypot(p.x-x,p.z-z)<4.4/CITY_LAYOUT.scale+1.5*s)||basinSamples.some(p=>Math.hypot(p.x-x,p.z-z)<CLOUD_BASIN_WIDTH/2+1.5*s))return;
+    if(roadSamples.some(p=>Math.hypot(p.x-x,p.z-z)<HEARTLAKE_ROADS.pavementWidth/2+2*s))return;
     b.cylinder(x,.12,z,.17*s,2.6*s,'#97845c');
     for(let i=0;i<(conifer?5:7);i++){const a=i*2.4,r=conifer?1.45-i*.22:1.25;foliage.push({p:V(x+(conifer?0:Math.cos(a)*.66*s),(conifer?2.3+i*.75:3.1+i%3*.5)*s,z+(conifer?0:Math.sin(a)*.66*s)),s:V(r*s,(conifer?1.9:1.4)*s,r*s),c:new THREE.Color(i%2?'#7eb64c':'#619e46')});}
   }
