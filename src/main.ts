@@ -4,7 +4,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } from 'lucide';
 import { createPark, PARK_BOUNDS } from './park';
-import { ENTRANCE_LAYOUT } from './layout';
+import { ENTRANCE_LAYOUT, heartlakePoint } from './layout';
 import { BACK_PLAZA } from './back-plaza';
 import { ATTRACTIONS_OFFSET_Z } from './outer-attractions';
 import { CREATIVE_WORLD, OBSERVATION_TOWER } from './creative-world';
@@ -139,6 +139,7 @@ const landmarks: Landmark[] = [
   { id:'splash-towers',name:'彩顶戏水塔',text:'三座积木屋顶、错层步桥、蓝色双滑道与两组盘旋滑道围绕中央翻水桶。',position:architecturePosition(WATER_WORLD.splash,V(43,60,9),.68),lookAt:V(...WATER_WORLD.splash)},
   { id:'blue-hall',name:'心湖城蓝色主楼',text:'淡紫折角屋顶、绿色附楼和双拱棚连接前侧三层彩色圆塔。',position:architecturePosition(WATER_WORLD.blueHall,V(31,40,14),.68),lookAt:V(...WATER_WORLD.blueHall)},
   { id:'heartlake-waterfront',name:'心湖城滨水街区',text:'紫色屋顶下的彩色街区面向双池摩托艇，红白弯棚与扇形大厅相连。沿弯道穿过彩色门架，来到铁路与上海微缩建筑旁。',position:()=>V(...WATER_WORLD.waterfront).add(V(105,147,7).multiplyScalar(Math.max(.69,.39/camera.aspect))),lookAt:V(...WATER_WORLD.waterfront)},
+  { id:'heartlake-garden',name:'心湖城滨河园景',text:'弯道穿过彩色门架与铁路，蓝色河湾围绕微缩城市，白色步桥连接林间步道与创想世界。',position:()=>V(...heartlakePoint(-2,3,87)).add(V(165,231,12).multiplyScalar(Math.max(.85,.48/camera.aspect))),lookAt:V(...heartlakePoint(-2,3,87))},
   { id:'motorboats',name:'摩托艇双池',text:'黄色小艇环绕两座圆形码头，弯曲的红白棚廊连接岸边扇形大厅。',position:architecturePosition(WATER_WORLD.boats,V(43,62,5),.68),lookAt:V(...WATER_WORLD.boats)},
   { id:'heartlake-shops',name:'心湖城彩色街区',text:'连续的 L 形淡紫屋顶下，青顶入口塔、绿色花饰立面和紫色转角楼沿街展开。',position:architecturePosition(WATER_WORLD.shops,V(34,42,11),.68),lookAt:V(...WATER_WORLD.shops)},
   { id: 'entrance', name: '乐园大门', text: '青绿滑道绕过蓝顶小楼，城堡与俏皮的卡通门柱守在另一侧。穿过乐高标识下的入口，开启乐园之旅。', position: entrancePosition, lookAt: entranceTarget },
@@ -177,7 +178,7 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
-  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall'].includes(landmarks[index].id);
+  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall'].includes(landmarks[index].id);
   document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
   const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
   locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);

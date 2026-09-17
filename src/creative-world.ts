@@ -5,6 +5,8 @@ import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import fontData from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { Bricks } from './bricks';
 import { frontLakeWidening, overlapsFrontBridge } from './lakefront';
+import { CREATIVE_WORLD, createCreativeRiverCurve } from './river-layout';
+export { CREATIVE_WORLD, createCreativeRiverCurve } from './river-layout';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const C = {
@@ -13,18 +15,7 @@ const C = {
   blue: '#1388cf', navy: '#1664ac', aqua: '#64c8da', dark: '#20372d', cream: '#fff0ce',
   water: '#32a9d3', grass: '#86bc52',
 };
-export const CREATIVE_WORLD = { x: 0, z: -111, width: 66, depth: 56, height: 18.6 } as const;
 export const OBSERVATION_TOWER = { x: 64, z: 23, height: 63.6 } as const;
-
-/** Shared centreline keeps the river, moving boats and outer-bank paths aligned. */
-export function createCreativeRiverCurve() {
-  const river = new THREE.CatmullRomCurve3([
-    V(-69,0,32),V(-73,0,4),V(-68,0,-32),V(-53,0,-70),V(-22,0,-78),V(25,0,-76),
-    V(64,0,-58),V(74,0,-29),V(80,0,3),V(81,0,30),V(49,0,47),V(0,0,44),V(-34,0,44),
-  ],true,'catmullrom',.45);
-  river.arcLengthDivisions = 900;
-  return river;
-}
 
 /** The green-roofed exhibit hall and surrounding rides in the two reference views. */
 export function createCreativeWorld() {
@@ -81,8 +72,8 @@ export function createCreativeWorld() {
 
   // The lawn follows the inner riverbank so no baseplate studs show through the shore.
   const river=createCreativeRiverCurve();
-  const shore=Array.from({length:240},(_,i)=>{
-    const u=i/240,p=river.getPointAt(u),inward=V().crossVectors(river.getTangentAt(u),V(0,1,0)).normalize();
+  const shore=Array.from({length:640},(_,i)=>{
+    const u=i/640,p=river.getPointAt(u),inward=V().crossVectors(river.getTangentAt(u),V(0,1,0)).normalize();
     p.addScaledVector(inward,4.8);return [p.x,p.z];
   });
   ground('Creative World lawn island',shore,.04,.16,C.grass);
@@ -386,7 +377,9 @@ export function createCreativeWorld() {
   kiosk.box(0,0,0,4.3,2.7,3.4,C.blue);kiosk.box(0,2.7,0,4.8,.25,3.8,C.navy);
   for(const x of [-1.2,1.2])kiosk.box(x,.6,1.74,1.45,1.4,.12,'#b3decb');
 
+  const riverTreeClearance=river.getSpacedPoints(700);
   function tree(x:number,z:number,scale:number,conifer=false) {
+    if(riverTreeClearance.some(p=>Math.hypot(p.x-x,p.z-z)<4.7+1.8*scale))return;
     const b=bricks.at(x,.21,z,0,scale);b.cylinder(0,0,0,.2,2.2,'#9b9e5c');
     if(conifer) {
       for(let i=0;i<3;i++)mesh('Creative island conifer',new THREE.ConeGeometry((1.55-i*.3)*scale,3*scale,7),'#68a64d',x,(2.6+i*.9)*scale,z);

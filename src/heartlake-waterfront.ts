@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Bricks } from './bricks';
 import { HEARTLAKE_ROADS, HEARTLAKE_RAILWAY } from './layout';
+import { createHeartlakeGarden, createHeartlakeRiverCurve } from './heartlake-garden';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const C={cream:'#fff5d8',stone:'#e6e2c9',road:'#aaa99b',grass:'#83b34c',water:'#22b6e5',blue:'#238fce',navy:'#253f7d',aqua:'#78ccdf',teal:'#35a4ad',lilac:'#c4b2e8',purple:'#7447a4',pink:'#e85bb5',yellow:'#f6d33d',orange:'#ed9233',red:'#d83830',green:'#298a44',white:'#fff9e6'};
@@ -56,8 +57,6 @@ export function createHeartlakeWaterfront(){
   }
   // Broad cream apron meets all three street branches; no grass wedges at the junction.
   slab('Waterfront cream forecourt',[[-13,-7],[1,-7],[1,-20],[17,-20],[22,-10],[24,7],[27,14],[26,24],[21,37],[14,47],[-18,49],[-29,39],[-30,21],[-29,9],[-13,7]],.17,.13,C.cream);
-  // This lower lawn meets the original park paving at the southern approach.
-  slab('Miniature district landscaped extension',[[64,39],[51,54],[-4,58],[-36,80],[-58,76],[-50,111],[-27,132],[11,140],[43,134],[67,102],[68,65]],-.2,.13,'#86b853');
 
   // A continuous north/south spline shares its junction with the station boulevard.
   const spine=curve([...[...HEARTLAKE_ROADS.north].reverse(),...HEARTLAKE_ROADS.south.slice(1)]);
@@ -75,7 +74,7 @@ export function createHeartlakeWaterfront(){
   }
   function roadHeight(x:number,z:number){
     const ramp=THREE.MathUtils.clamp((5.2-distanceToTrack(x,z))/3.7,0,1);
-    const end=THREE.MathUtils.smoothstep(-x,22,32);
+    const end=THREE.MathUtils.smoothstep(z,142,150.4651162791);
     return .345+.155*ramp*ramp*(3-2*ramp)-.355*end;
   }
   ribbon('Heartlake continuous cream sidewalk',spine,HEARTLAKE_ROADS.pavementWidth,C.cream,(x,z)=>roadHeight(x,z)-.031);
@@ -95,6 +94,7 @@ export function createHeartlakeWaterfront(){
     if(Math.hypot(p.x-26,p.z-11)<3||distanceToTrack(p.x,p.z)<1.3)continue;
     p.y=roadHeight(p.x,p.z)+.016;q.y=roadHeight(q.x,q.z)+.016;b.beam(p,q,.022,.08,C.white);
   }
+  const garden=createHeartlakeGarden(spine,railway,roadHeight);world.add(garden.world);
 
   // The large roof is one concave L, bounded by low lilac parapets and a gold coping.
   const shop=group('Heartlake asymmetric L shaped pastel shops',7,2);shop.scale.set(.84,1,.84);const s=new Bricks(shop);
@@ -290,10 +290,8 @@ export function createHeartlakeWaterfront(){
   for(let i=0;i<20;i++)for(const x of [17,23])b.box(x,3.19,53.25+i*.5,.32,.1,.25,i%2?C.white:C.yellow);
 
   // Shanghai miniature island, outlined by the blue river rather than a rectangular base.
-  const river=curve([[-48,75],[-34,75],[-26,70],[-18,68],[-14,73],[-4,75],[8,77],[12,96],[10,109],[-2,118]]);
+  const river=createHeartlakeRiverCurve();
   const riverSamples=river.getSpacedPoints(250);
-  ribbon('Miniature river pale bank',river,7.9,C.stone,()=>.19,250);
-  const riverWater=ribbon('Miniature winding blue river',river,7.1,C.water,()=>.23,250);riverWater.castShadow=false;
   const city=group('Shanghai miniature skyline',-3,66),cb=new Bricks(city);
   // Pearl tower: three splayed supports, observation spheres, stacked shafts and needle.
   cb.cylinder(-4,.23,0,1.8,.2,C.stone);
@@ -361,6 +359,7 @@ export function createHeartlakeWaterfront(){
   for(const [x,z]of[[-25,19],[-23,18],[-22,19],[-18,13],[-16,13.5],[8,13],[9,13.5],[-22,96],[-21,96],[-20,96]])person(x,z,[C.pink,C.yellow,C.blue][Math.abs(Math.round(x))%3]);
   b.finish();
   function obstructsLandscape(x:number,z:number,padding=0){
+    if(garden.obstructsLandscape(x,z,padding))return true;
     if(nearRoad(x,z,padding))return true;
     if(distanceToTrack(x,z)<1.5+padding)return true;
     if(x>-18-padding&&x<23+padding&&z>-19-padding&&z<11+padding)return true;

@@ -141,6 +141,14 @@ export function createWaterWorld(){
   // Full perimeter railway, with moving red and yellow coaches.
   // The west straight is the station track at city-local x=94; one loop serves both districts.
   const railway=new THREE.CatmullRomCurve3(HEARTLAKE_RAILWAY.map(([x,z])=>V(x,0,z)),true,'catmullrom',.32);railway.arcLengthDivisions=1000;
+  const bedVertices:number[]=[],bedIndices:number[]=[];
+  for(let i=0;i<=600;i++){
+    const p=railway.getPointAt(i/600),t=railway.getTangentAt(i/600);
+    for(const side of [-1,1])bedVertices.push(p.x+t.z*.94*side,.285,p.z-t.x*.94*side);
+    if(i<600){const k=i*2;bedIndices.push(k,k+2,k+1,k+1,k+2,k+3);}
+  }
+  const bedGeometry=new THREE.BufferGeometry();bedGeometry.setAttribute('position',new THREE.Float32BufferAttribute(bedVertices,3));bedGeometry.setIndex(bedIndices);bedGeometry.computeVertexNormals();
+  mesh('Continuous green railway trackbed',bedGeometry,'#3b8260');
   for(let i=0;i<420;i++){
     const u=i/420,p=railway.getPointAt(u),q=railway.getPointAt((i+1)/420),t=railway.getTangentAt(u),n=V(t.z,0,-t.x);
     const tie=b.at(p.x,.32,p.z,Math.atan2(t.x,t.z));tie.box(0,0,0,1.5,.1,.16,C.cream);
