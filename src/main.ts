@@ -135,6 +135,9 @@ const landmarks: Landmark[] = [
   { id:'flight',name:'初级飞行学院',text:'白蓝候乘楼与折线雨棚面向林间道路，六架彩色飞机围绕白色中心塔旋转。',position:architecturePosition(WATER_WORLD.flight,V(33,47,12)),lookAt:V(...WATER_WORLD.flight)},
   { id:'city-hall',name:'城市钟楼街区',text:'红色错层屋顶下，彩色店铺、条纹遮阳棚与尖顶钟楼沿喷泉广场展开。',position:architecturePosition(CITY_ACADEMIES.hall,V(42,50,9)),lookAt:V(...CITY_ACADEMIES.hall)},
   { id: 'heartlake', name: '心湖城与水上乐园', text: '紫色街区连接飞行学院、滑水塔和双池摩托艇。蓝黄秋千与红黄小火车环绕林间步道。', position: () => V(...WATER_WORLD.center).add(V(100,145,4).multiplyScalar(Math.max(.95,1.12/camera.aspect))), lookAt: V(...WATER_WORLD.center) },
+  { id:'splash-village',name:'心湖城戏水街区',text:'蓝、粉、黄三座彩顶塔围绕翻水桶，盘旋滑道连接浅水湾。肾形水池与椭圆戏水台通向三层圆塔和蓝色主楼。',position:()=>V(...WATER_WORLD.splashVillage).add(V(86,125,8).multiplyScalar(Math.max(.75,.42/camera.aspect))),lookAt:V(...WATER_WORLD.splashVillage)},
+  { id:'splash-towers',name:'彩顶戏水塔',text:'三座积木屋顶、错层步桥、蓝色双滑道与两组盘旋滑道围绕中央翻水桶。',position:architecturePosition(WATER_WORLD.splash,V(43,60,9),.68),lookAt:V(...WATER_WORLD.splash)},
+  { id:'blue-hall',name:'心湖城蓝色主楼',text:'淡紫折角屋顶、绿色附楼和双拱棚连接前侧三层彩色圆塔。',position:architecturePosition(WATER_WORLD.blueHall,V(31,40,14),.68),lookAt:V(...WATER_WORLD.blueHall)},
   { id:'heartlake-waterfront',name:'心湖城滨水街区',text:'紫色屋顶下的彩色街区面向双池摩托艇，红白弯棚与扇形大厅相连。沿弯道穿过彩色门架，来到铁路与上海微缩建筑旁。',position:()=>V(...WATER_WORLD.waterfront).add(V(105,147,7).multiplyScalar(Math.max(.69,.39/camera.aspect))),lookAt:V(...WATER_WORLD.waterfront)},
   { id:'motorboats',name:'摩托艇双池',text:'黄色小艇环绕两座圆形码头，弯曲的红白棚廊连接岸边扇形大厅。',position:architecturePosition(WATER_WORLD.boats,V(43,62,5),.68),lookAt:V(...WATER_WORLD.boats)},
   { id:'heartlake-shops',name:'心湖城彩色街区',text:'连续的 L 形淡紫屋顶下，青顶入口塔、绿色花饰立面和紫色转角楼沿街展开。',position:architecturePosition(WATER_WORLD.shops,V(34,42,11),.68),lookAt:V(...WATER_WORLD.shops)},
@@ -174,7 +177,7 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
-  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','motorboats','heartlake-shops'].includes(landmarks[index].id);
+  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall'].includes(landmarks[index].id);
   document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
   const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
   locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);

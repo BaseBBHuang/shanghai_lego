@@ -14,8 +14,9 @@ export const HEARTLAKE_OFFSET = { x: 154, z: -40 } as const;
 
 /** The southern rail bends around the miniature skyline before returning along the west. */
 export const HEARTLAKE_RAILWAY = [
-  [-60,62],[-60,32],[-60,-25],[-58,-43],[-45,-49],[14,-49],[40,-48],
-  [60,-24],[60,42],[60,73],[37,72],[23,63],[12,53],[-9,53],[-35,57],[-53,62],
+  [-60,62],[-60,32],[-60,-25],[-58,-43],[-45,-49],[14,-49],[40,-49],
+  [51,-48],[60,-40],[62,-25],[62,-3],[60,18],[60,42],[60,73],
+  [37,72],[23,63],[12,53],[-9,53],[-35,57],[-53,62],
 ] as const;
 
 export const HEARTLAKE_ROADS = {
