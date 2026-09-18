@@ -62,6 +62,9 @@ export function heartlakePoint(x: number, y: number, z: number) {
 /** The Monkie Kid entry shares the Heartlake road and garden bridge landing. */
 export const MONKIE_LAYOUT = { x: 38, z: 96 } as const;
 export function monkiePoint(x:number,y:number,z:number){return heartlakePoint(x+MONKIE_LAYOUT.x,y,z+MONKIE_LAYOUT.z);}
+/** Ninjago continues south of Monkie Kid, with the same map axes and brick scale. */
+export const NINJAGO_LAYOUT = { x: 10, z: 205 } as const;
+export function ninjagoPoint(x:number,y:number,z:number){return monkiePoint(x+NINJAGO_LAYOUT.x,y,z+NINJAGO_LAYOUT.z);}
 export function overlapsMonkieDistrict(x:number,z:number,padding=0){
   return z>MONKIE_LAYOUT.z-26-padding&&z<MONKIE_LAYOUT.z+171+padding&&x>MONKIE_LAYOUT.x-31-padding;
 }

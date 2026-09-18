@@ -324,7 +324,7 @@ export function createCreativeWorld() {
     b.finish();
   }
   bridge('Eastern island bridge',65,-22,94,-31);
-  bridge('Northern island bridge',29,-67,35,-88);
+  bridge('Northern island bridge',29,-63,35,-111);
 
   // Water jets follow the actual inner shoreline, leaving the excursion route clear.
   const fountainMaterial=new THREE.MeshBasicMaterial({color:'#d9f8ff',transparent:true,opacity:.65,depthWrite:false});

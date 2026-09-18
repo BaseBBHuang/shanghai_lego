@@ -80,6 +80,7 @@ export function createMonkieKid(){
   organic('Monkie Kid landscaped base',[[-33,20],[-18,-12],[14,-26],[66,-24],[100,-8],[108,30],[108,111],[96,161],[75,173],[3,171],[-30,143],[-36,90]],-.07,C.grass);
   slab('Monkie Kid continuous cream plaza',[[-5,-8],[43,-8],[46,14],[39,22],[32,32],[31,44],[40,48],[51,56],[52,91],[59,101],[59,124],[82,126],[82,158],[15,160],[-2,144],[-9,126],[-26,117],[-25,86],[-20,73],[-18,12]],.19,.13,C.cream,world,true);
   ribbon('Heartlake road to stone entry',curve([[19,-3],[19,1],[18,5]]),9,.32,C.cream,true);
+  ribbon('Creative island bridge to Monkie plaza',curve([[-4,151],[2,151],[10,151],[18,151]]),6.3,.32,C.cream,true);
   const pinkLines:Point[][]=[[[26,13],[26,24],[19,24],[19,50],[24,50],[24,65],[19,65],[19,94],[24,94],[24,123],[11,123],[11,135]],[[19,65],[-3,65],[-3,86]],[[19,94],[47,94],[47,123],[24,123]],[[11,123],[-15,123],[-15,96]],[[24,123],[55,123],[55,132]]];
   for(const points of pinkLines){for(let i=1;i<points.length;i++){const a=points[i-1],q=points[i],p=b.at((a[0]+q[0])/2,.326,(a[1]+q[1])/2,Math.atan2(-(q[1]-a[1]),q[0]-a[0]));p.box(0,0,0,Math.hypot(q[0]-a[0],q[1]-a[1])+1.7,.017,1.7,C.rose);}}
 
@@ -313,6 +314,7 @@ export function createMonkieKid(){
   const foliage:{p:THREE.Vector3;s:THREE.Vector3;c:THREE.Color}[]=[];
   const roadSamples=new THREE.CatmullRomCurve3(HEARTLAKE_ROADS.south.map(([x,z])=>V(x-MONKIE_LAYOUT.x,0,z-MONKIE_LAYOUT.z)),false,'catmullrom',.42).getSpacedPoints(300);
   function tree(x:number,z:number,s=1,conifer=false){
+    if(z>148&&x>4-2*s&&x<18+2*s)return;
     if(riverSamples.some(p=>Math.hypot(p.x-x,p.z-z)<4.4/CITY_LAYOUT.scale+1.5*s)||basinSamples.some(p=>Math.hypot(p.x-x,p.z-z)<CLOUD_BASIN_WIDTH/2+1.5*s))return;
     if(roadSamples.some(p=>Math.hypot(p.x-x,p.z-z)<HEARTLAKE_ROADS.pavementWidth/2+2*s))return;
     b.cylinder(x,.12,z,.17*s,2.6*s,'#97845c');

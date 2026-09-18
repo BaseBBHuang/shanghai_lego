@@ -26,7 +26,10 @@ export const creativeToMonkie=(p:THREE.Vector3)=>V(-(p.z+CREATIVE_WORLD.z-monkie
 /** One waterway bounds the miniature garden and exhibit hall, with no interior water seam. */
 export function createCreativeRiverCurve(){
   const river=new THREE.CatmullRomCurve3([
-    V(-69,32),...gardenPoints.map(toCreative),V(25,-76),V(64,-58),V(74,-29),V(80,3),V(81,30),V(49,47),V(0,44),V(-34,44),
+    V(-69,32),...gardenPoints.map(toCreative),
+    // The eastern reach passes the Ninjago woodland before returning to the lake.
+    V(25,-90),V(57,-104),V(86,-107),V(112,-91),V(145,-93),V(158,-70),V(136,-57),V(107,-52),V(85,-36),
+    V(80,3),V(81,30),V(49,47),V(0,44),V(-34,44),
   ],true,'catmullrom',.34);
   river.arcLengthDivisions=2000;return river;
 }
