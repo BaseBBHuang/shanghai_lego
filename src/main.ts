@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } from 'lucide';
-import { createPark, PARK_BOUNDS } from './park';
+import { createPark, PARK_BOUNDS, PARK_OUTLINE } from './park';
 import { ENTRANCE_LAYOUT, heartlakePoint, monkiePoint } from './layout';
 import { BACK_PLAZA } from './back-plaza';
 import { CREATIVE_WORLD, OBSERVATION_TOWER } from './creative-world';
@@ -93,7 +93,17 @@ let firstPerson = false;
 let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
 const overviewTarget = V((PARK_BOUNDS.minX + PARK_BOUNDS.maxX) / 2, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
-const overviewPosition = () => overviewTarget.clone().add(V(176, 208, 235).multiplyScalar(Math.max(1.85, 2.1 / camera.aspect)));
+const overviewPosition = () => {
+  const direction=V(.08,1,.72).normalize(),right=V(1,0,0).applyAxisAngle(V(0,1,0),Math.atan2(direction.x,direction.z));
+  const up=V(0,0,0).crossVectors(direction,right).normalize(),tanY=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),tanX=tanY*camera.aspect;
+  let distance=0;
+  // Fit the cropped outline plus the tallest model, in landscape and portrait.
+  for(const [x,z]of PARK_OUTLINE)for(const y of [0,65]){
+    const p=V(x,y,z).sub(overviewTarget),depth=p.dot(direction);
+    distance=Math.max(distance,depth+Math.abs(p.dot(right))/tanX,depth+Math.abs(p.dot(up))/tanY);
+  }
+  return overviewTarget.clone().addScaledVector(direction,distance*1.08);
+};
 const entranceTarget = V(ENTRANCE_LAYOUT.axisX, 5, 40);
 const entrancePosition = () => entranceTarget.clone().add(V(0, 49, 64).multiplyScalar(Math.max(.72, 1.65 / camera.aspect)));
 const streetTarget = V(0, 9, 23);

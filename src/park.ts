@@ -13,10 +13,11 @@ import { createRestaurantWharf } from './restaurant-wharf';
 import { createLegoCity } from './lego-city';
 
 import { createWaterWorld } from './water-world';
+import { createParkBase } from './park-base';
+export { PARK_BOUNDS, PARK_OUTLINE } from './park-base';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
-export const PARK_BOUNDS = { minX: -254, maxX: 260, minZ: -552, maxZ: 62 } as const;
 
 export function createPark(): Park {
   const world = new THREE.Group();
@@ -24,15 +25,7 @@ export function createPark(): Park {
   const bricks = new Bricks(world);
   const updates: ((time: number) => void)[] = [];
 
-  // Modular baseplates: every exposed stud is real geometry, including the edges.
-  const { minX, maxX, minZ, maxZ } = PARK_BOUNDS;
-  bricks.box((minX + maxX) / 2, -2.6, (minZ + maxZ) / 2, maxX - minX, 1.3, maxZ - minZ, C.forest);
-  for (let x = minX + 8; x <= maxX - 8; x += 12) for (let z = minZ + 8; z <= maxZ - 8; z += 12) {
-    bricks.brick(x, -1.3, z, 6, 6, C.green, 1.3);
-  }
-  for (let x = minX + 5; x <= maxX - 5; x += 6) {
-    bricks.brick(x, -2.4, maxZ - 1, 3, 1, (x - minX - 5) % 12 ? C.yellow : C.blue, .8);
-  }
+  world.add(createParkBase());
 
   // Tile the paths on the stud grid, with smooth walking surfaces and crisp seams.
   const paving = new Set<string>();
