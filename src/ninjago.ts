@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import { NINJAGO_SOUTH_APPROACH } from './kingdom-layout';
 import { createParkTrees } from './park-trees';
 import * as THREE from 'three';
@@ -307,7 +308,7 @@ export function createNinjago(){
   js.cylinder(0,2.1,0,3.9,.22,'#a6d8df');js.cylinder(0,2.32,0,2.7,.3,C.blue);
   for(let i=0;i<10;i++){const a=i*Math.PI/5,p=js.at(0,0,0,a);p.box(0,2.25,5.8,1.5,.25,1.4,C.blue);p.box(0,2.5,6.35,1.5,.72,.22,C.blue);if(i%2===0)person(p,0,2.5,5.7,C.white,Math.PI);}
   for(let i=0;i<24;i++){const a=i*Math.PI/12,p=jb.at(Math.sin(a)*8.8,0,Math.cos(a)*8.8,a);p.box(0,.65,0,.12,2.1,.12,C.gold);p.box(0,2.76,0,2.35,.12,.12,C.gold);}
-  js.finish();jb.finish();updates.push(t=>spinner.rotation.y=t*.00018);
+  js.finish();jb.finish();markAnimated(spinner);updates.push(t=>spinner.rotation.y=t*.00018);
 
   const playground=createDetailedTrainingCourt();playground.position.set(48,0,100);world.add(playground);
 
@@ -321,7 +322,7 @@ export function createNinjago(){
     const a=i*Math.PI/3,p=kr.at(0,0,0,a),color=[C.blue,C.red,'#e9ae29',C.green,C.blue,'#ed8f20'][i];p.beam(V(0,5.5,0),V(0,1.8,9),.36,.4,i%2?C.blue:C.gold);
     p.box(0,1.4,9,1.8,.5,3.8,color);p.box(0,1.72,8.4,4,.2,1.35,color);p.box(0,1.9,10.3,2.2,.5,.5,color);person(p,0,1.95,9,C.red);p.box(0,2.5,8,1.6,.12,.12,C.gold);
   }
-  kr.finish();kb.finish();updates.push(t=>rotor.rotation.y=-t*.00013);
+  kr.finish();kb.finish();markAnimated(rotor);updates.push(t=>rotor.rotation.y=-t*.00013);
   const dojo=group('Ninjago small south dojo',85,117),dbuild=new Bricks(dojo);
   dbuild.box(0,.32,0,20,.23,12,C.ivory);dbuild.box(0,.55,0,19,6.1,11,C.cream);flatRoof(dbuild,21,13,6.7,C.black,C.red);
   dbuild.box(0,6.3,5.62,19,.26,.28,C.red);dbuild.box(0,1.05,5.6,19,.18,.23,C.red);

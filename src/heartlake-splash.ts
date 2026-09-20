@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { Bricks } from './bricks';
 import { HEARTLAKE_ROADS, HEARTLAKE_RAILWAY } from './layout';
@@ -367,6 +368,7 @@ export function createHeartlakeSplash(){
   const leaves=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshStandardMaterial({roughness:.95}),foliage.length);
   foliage.forEach(({p,s,c},i)=>{leaves.setMatrixAt(i,new THREE.Matrix4().compose(p,new THREE.Quaternion(),s));leaves.setColorAt(i,c);});leaves.name='Woodland outside splash railway';leaves.castShadow=true;leaves.receiveShadow=true;world.add(leaves);
   b.finish();
+  markAnimated(bucket, rotor, droplets);
   return {world,obstructsLandscape:(x:number,z:number,padding=0)=>x>23-padding&&x<59+padding&&z>-47-padding&&z<30+padding,update:(time:number)=>{
     bucket.rotation.x=.87+Math.sin(time*.00065)*.18;
     waterMaterial.opacity=.55+(Math.sin(time*.00065)+1)*.08;

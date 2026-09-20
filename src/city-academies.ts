@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { Bricks } from './bricks';
 import { STATION_PLAZA_LOOP, cityPoint } from './layout';
@@ -198,5 +199,6 @@ export function createCityAcademies() {
   }
   for(const [i,x,z]of[[0,70,-4],[1,71,-5],[2,68,-34],[3,50,-11],[4,86,4],[5,82,4]])person(b,x,.4,z,[C.blue,'#e16854',C.yellow][i%3]);
   b.finish();
+  markAnimated(...cars);
   return {world,update:(time:number)=>cars.forEach((car,i)=>{const u=(time*.000038+i*.5)%1,p=juniorCurve.getPointAt(u),t=juniorCurve.getTangentAt(u);car.position.set(p.x,.72,p.z);car.rotation.y=Math.atan2(t.x,t.z);})};
 }

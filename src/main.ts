@@ -15,6 +15,12 @@ import { CITY_ACADEMIES } from './city-academies';
 import { NINJAGO } from './ninjago';
 import { KINGDOM } from './kingdom';
 import { kingdomViewOffset } from './kingdom-layout';
+import { partitionStaticInstances, freezeStaticTransforms } from './scene-performance';
+import { cacheStaticShadows } from './cached-shadows';
+import { updateCameraDepth } from './camera-depth';
+import { batchStaticMeshes } from './static-meshes';
+import { createGeometryDetail } from './geometry-detail';
+import { batchInstances } from './instance-batches';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -60,12 +66,18 @@ renderer.toneMappingExposure = 1;
 document.querySelector('#scene')!.append(renderer.domElement);
 
 // A neutral studio environment gives the ABS plastic highlights without colour fog.
-const pmrem = new THREE.PMREMGenerator(renderer);
-const room = new RoomEnvironment();
-const environment = pmrem.fromScene(room, .04);
-scene.environment = environment.texture;
+let environment: THREE.WebGLRenderTarget;
+function restoreEnvironment() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  environment?.dispose();
+  environment = pmrem.fromScene(room, .04);
+  scene.environment = environment.texture;
+  room.dispose(); pmrem.dispose();
+}
+restoreEnvironment();
+renderer.domElement.addEventListener('webglcontextrestored', restoreEnvironment);
 scene.environmentIntensity = .55;
-room.dispose(); pmrem.dispose();
 scene.add(new THREE.HemisphereLight('#ffffff', '#b2bbd0', 1.1));
 const sun = new THREE.DirectionalLight('#fff9ee', 2.4);
 sun.position.set(-105, 220, 130);
@@ -79,6 +91,14 @@ scene.add(sun, sun.target);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: '#d9e8ef', roughness: .9 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -2.65; floor.receiveShadow = true; scene.add(floor);
 const park = createPark(); scene.add(park.world);
+const parkBounds = new THREE.Box3().setFromObject(park.world).expandByScalar(16);
+batchStaticMeshes(park.world);
+batchInstances(park.world);
+const instanceBatches = partitionStaticInstances(park.world);
+freezeStaticTransforms(scene);
+scene.matrixWorldAutoUpdate = false;
+const geometryDetail = createGeometryDetail(park.world);
+const shadowCache = cacheStaticShadows(renderer, scene, sun, geometryDetail.fullQuality);
 
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true; orbit.dampingFactor = .065;
@@ -313,6 +333,15 @@ function updateWalk(delta: number) {
   camera.position.z = THREE.MathUtils.clamp(camera.position.z, PARK_BOUNDS.minZ - 160, PARK_BOUNDS.maxZ + 160);
   camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.5, 500);
 }
+const drawingSize = new THREE.Vector2();
+function renderScene() {
+  updateCameraDepth(camera, parkBounds);
+  scene.updateMatrixWorld();
+  instanceBatches.update(camera);
+  shadowCache.update(camera);
+  geometryDetail.update(camera, renderer.getDrawingBufferSize(drawingSize).y);
+  renderer.render(scene, camera);
+}
 function animate(time = 0) {
   const elapsed = clock.getDelta();
   const delta = Math.min(elapsed, .05);
@@ -326,9 +355,13 @@ function animate(time = 0) {
     }
     orbit.update();
   }
-  renderer.render(scene, camera);
+  renderScene();
 }
 renderer.setAnimationLoop(animate);
+document.addEventListener('visibilitychange', () => {
+  clock.getDelta();
+  renderer.setAnimationLoop(document.hidden ? null : animate);
+});
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
   if (!firstPerson && typeof landmarks[activeLandmark].position === 'function') {

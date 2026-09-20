@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { Bricks } from './bricks';
 import { createHeartlakeWaterfront } from './heartlake-waterfront';
@@ -178,6 +179,7 @@ export function createWaterWorld(){
   const leaves=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({roughness:.9}),foliage.length);
   foliage.forEach(({p,s,color},i)=>{leaves.setMatrixAt(i,new THREE.Matrix4().compose(p,new THREE.Quaternion(),s));leaves.setColorAt(i,color);});leaves.name='Clustered woodland canopy';leaves.castShadow=true;leaves.receiveShadow=true;world.add(leaves);
   b.finish();
+  markAnimated(...trains, ...moving.map(item => item.object));
   return {world,update:(time:number)=>{
     waterfront.update(time);splashVillage.update(time);
     moving.forEach(({object,speed})=>object.rotation.y=time*speed);

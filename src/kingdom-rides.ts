@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import { placeFeature,fromReference,KINGDOM_PLACEMENTS } from './kingdom-layout';
 import * as THREE from 'three';
 import { Bricks } from './bricks';
@@ -24,6 +25,7 @@ export function addCoaster(a:KingdomAssembly,name:string,points:THREE.Vector3[],
     cb.box(0,0,0,2.2,.45,2.9,K.gold);cb.box(0,.45,0,1.9,.6,2.6,K.green);cb.box(0,1,-.9,1.8,.75,.25,K.red);a.person(cb,-.35,.85,0,i%2?K.red:K.blue);a.person(cb,.35,.85,0,i%2?K.blue:K.red);cb.box(0,1.1,.65,1.9,.12,.15,K.gold);
     if(i===0)addDragonFigure(cb.at(0,.7,.5),small?.37:.46);cb.finish();
   }
+  markAnimated(...cars);
   return (time:number)=>cars.forEach((car,i)=>{const u=((time*speed-i*(small?.026:.009))%1+1)%1,p=track.getPointAt(u),t=track.getTangentAt(u),s=sideAt(u),up=V().crossVectors(t,s).normalize();car.position.copy(p);car.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(s,up,t));});
 }
 
@@ -67,7 +69,7 @@ export function createKingdomRides(){
   // Three crenellated climbing towers have independently rising seats.
   slab('Climbing towers plaza',[[204,122],[225,122],[229,140],[210,145],[202,138]],.19,.13,K.cream);
   for(const [i,x,z,h]of[[0,209,130,16],[1,220,130,18],[2,215,139,17]]){
-    tower(x,z,1.5,h,false);for(const side of [-1,1]){const seat=new THREE.Group();seat.name=`Animated climbing seat ${i}-${side}`;seat.position.set(x+side*1.65,1,z);ride.add(seat);const q=new Bricks(seat);q.box(0,0,0,.95,.3,1.1,K.red);q.box(0,.3,-.4,.95,1.1,.2,K.red);person(q,0,.3,0,K.blue);q.finish();updates.push(t=>seat.position.y=1+(Math.sin(t*.0005+i+side)+1)*.5*(h-3));b.beam(V(x+side*1.65,1,z),V(x+side*1.65,h,z),.035,.035,K.brown);}
+    tower(x,z,1.5,h,false);for(const side of [-1,1]){const seat=new THREE.Group();markAnimated(seat);seat.name=`Animated climbing seat ${i}-${side}`;seat.position.set(x+side*1.65,1,z);ride.add(seat);const q=new Bricks(seat);q.box(0,0,0,.95,.3,1.1,K.red);q.box(0,.3,-.4,.95,1.1,.2,K.red);person(q,0,.3,0,K.blue);q.finish();updates.push(t=>seat.position.y=1+(Math.sin(t*.0005+i+side)+1)*.5*(h-3));b.beam(V(x+side*1.65,1,z),V(x+side*1.65,h,z),.035,.035,K.brown);}
     for(const dx of [-1.1,1.1])a.flag(b,x+dx,h+1,z,K.gold);
   }
   sign('勇登高塔',214,2.3,147,12,1.5);
@@ -81,7 +83,7 @@ export function createKingdomRides(){
   slab('Royal jousting green ride garden',[[782,502],[828,489],[874,497],[886,537],[889,584],[847,594],[792,561]].map(([u,v])=>fromReference(u,v)),.15,.16,'#68a049');
   for(const side of [-1,1]){const ps=horseTrack.getSpacedPoints(240).map((p,i)=>p.addScaledVector(V().crossVectors(V(0,1,0),horseTrack.getTangentAt(i/240)).normalize(),side*.45));mesh('Royal jousting guide rail',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps,true),300,.065,5,true),'#a4ab85');}
   for(let i=0;i<5;i++){
-    const horse=new THREE.Group();horse.name=`Animated royal horse ${i}`;ride.add(horse);const q=new Bricks(horse);q.box(0,0,0,1.2,.5,2.2,i%2?K.blue:K.red);q.box(0,.6,.5,.55,.55,1.2,K.cream);q.box(0,.9,1,.55,.8,.55,K.brown);person(q,0,.65,0,K.gold);q.finish();updates.push(t=>{const u=(t*.000015+i*.2)%1,p=horseTrack.getPointAt(u);horse.position.copy(p);horse.rotation.y=Math.atan2(horseTrack.getTangentAt(u).x,horseTrack.getTangentAt(u).z);});
+    const horse=new THREE.Group();markAnimated(horse);horse.name=`Animated royal horse ${i}`;ride.add(horse);const q=new Bricks(horse);q.box(0,0,0,1.2,.5,2.2,i%2?K.blue:K.red);q.box(0,.6,.5,.55,.55,1.2,K.cream);q.box(0,.9,1,.55,.8,.55,K.brown);person(q,0,.65,0,K.gold);q.finish();updates.push(t=>{const u=(t*.000015+i*.2)%1,p=horseTrack.getPointAt(u);horse.position.copy(p);horse.rotation.y=Math.atan2(horseTrack.getTangentAt(u).x,horseTrack.getTangentAt(u).z);});
   }
   b.finish();}
   {
@@ -91,7 +93,7 @@ export function createKingdomRides(){
   for(let i=0;i<14;i++){const a=-Math.PI*.65+i*Math.PI*1.3/13,p=b.at(211+Math.sin(a)*11,.52,221+Math.cos(a)*11,a);p.box(0,0,0,3.2,3.1,.3,K.light);p.box(0,3.1,-.3,3.4,.27,4.2,K.blue);if(i%2===0)p.box(-1.5,0,-1.9,.18,3.2,.18,K.brown);}
   b.cylinder(211,.52,221,1.2,4,K.brown);const spinner=new THREE.Group();spinner.name='Animated wizard flying machines';spinner.position.set(211,0,221);ride.add(spinner);const wb=new Bricks(spinner);
   for(let i=0;i<6;i++){const p=wb.at(0,0,0,i*Math.PI/3);p.beam(V(0,4.2,0),V(0,2.5,7),.3,.35,K.wood);p.box(0,2,7,1.4,.6,2.5,K.brown);p.box(0,2.5,6.7,3.6,.15,1,K.blue);person(p,0,2.65,7,K.gold);}
-  wb.finish();updates.push(t=>spinner.rotation.y=t*.00015);sign('巫师飞行器',211,3.8,234,13,1.5);
+  wb.finish();markAnimated(spinner);updates.push(t=>spinner.rotation.y=t*.00015);sign('巫师飞行器',211,3.8,234,13,1.5);
   b.finish();}
   return {world:root,update:(t:number)=>updates.forEach(f=>f(t))};
 }

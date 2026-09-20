@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { Bricks } from './bricks';
 import { HEARTLAKE_ROADS, HEARTLAKE_RAILWAY } from './layout';
@@ -367,6 +368,7 @@ export function createHeartlakeWaterfront(){
     if(x>-39-padding&&x<26+padding&&z>65-padding&&z<112+padding)return true;
     return x>15-padding&&x<34+padding&&z>51-padding&&z<65+padding;
   }
+  markAnimated(...boats.map(boat => boat.group));
   return {world,obstructsLandscape,update:(time:number)=>{
     for(const {group,x,z,phase,radius}of boats){const a=phase+time*.0002;group.position.set(x+Math.cos(a)*radius,0,z+Math.sin(a)*radius);group.rotation.y=-a;}
   }};

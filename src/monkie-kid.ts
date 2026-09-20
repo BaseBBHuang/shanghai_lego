@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import { createParkTrees } from './park-trees';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -330,5 +331,6 @@ export function createMonkieKid(){
   for(const [x,z]of[[18,16],[16,33],[17,52],[18,91],[21,121],[-10,117],[58,124]]){b.cylinder(x,.33,z,.06,3.9,'#bdbea9');b.cylinder(x,4.23,z,.19,.3,C.cream);b.cylinder(x,4.53,z,.24,.05,C.gold);}
 
   b.finish();
+  markAnimated(spinDeck, lift, cloud, ...rafts);
   return {world,update:(time:number)=>updates.forEach(update=>update(time))};
 }

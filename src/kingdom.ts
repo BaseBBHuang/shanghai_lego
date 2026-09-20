@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import polygonClipping,{type Polygon,type Pair} from 'polygon-clipping';
 import { Bricks } from './bricks';
@@ -150,7 +151,7 @@ export function createKingdom(){
   const trainPath=new THREE.CatmullRomCurve3([V(-12,.85,-12),V(4,.85,-15),V(13,.85,-8),V(8,.85,0),V(13,.85,10),V(1,.85,15),V(-14,.85,9),V(-9,.85,-1)],true,'catmullrom',.35);
   for(const side of [-1,1]){const ps=trainPath.getSpacedPoints(240).map((p,i)=>p.addScaledVector(V().crossVectors(V(0,1,0),trainPath.getTangentAt(i/240)).normalize(),side*.55));duplo.mesh('DUPLO express rail',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ps,true),300,.07,5,true),'#7b8786');}
   for(let i=0;i<170;i++){const u=i/170,p=trainPath.getPointAt(u),s=V().crossVectors(V(0,1,0),trainPath.getTangentAt(u)).normalize();db.beam(p.clone().addScaledVector(s,-.8),p.clone().addScaledVector(s,.8),.12,.16,K.light);}
-  for(let i=0;i<4;i++){const train=new THREE.Group();train.name=`Animated DUPLO carriage ${i}`;duplo.root.add(train);const tb=new Bricks(train);tb.brick(0,0,0,1,2,[K.red,K.blue,K.gold,K.green][i],.6);tb.box(0,.6,-1,1.8,1,.3,[K.red,K.blue,K.gold,K.green][i]);duplo.person(tb,0,.6,0,K.red);if(i===0){tb.box(0,.6,1,1.6,1.5,1.4,K.blue);tb.cylinder(0,2.1,1,.3,.7,K.gold);}tb.finish();updates.push(t=>{const u=((t*.000025-i*.05)%1+1)%1,p=trainPath.getPointAt(u),d=trainPath.getTangentAt(u);train.position.copy(p);train.rotation.y=Math.atan2(d.x,d.z);});}
+  for(let i=0;i<4;i++){const train=new THREE.Group();markAnimated(train);train.name=`Animated DUPLO carriage ${i}`;duplo.root.add(train);const tb=new Bricks(train);tb.brick(0,0,0,1,2,[K.red,K.blue,K.gold,K.green][i],.6);tb.box(0,.6,-1,1.8,1,.3,[K.red,K.blue,K.gold,K.green][i]);duplo.person(tb,0,.6,0,K.red);if(i===0){tb.box(0,.6,1,1.6,1.5,1.4,K.blue);tb.cylinder(0,2.1,1,.3,.7,K.gold);}tb.finish();updates.push(t=>{const u=((t*.000025-i*.05)%1+1)%1,p=trainPath.getPointAt(u),d=trainPath.getTangentAt(u);train.position.copy(p);train.rotation.y=Math.atan2(d.x,d.z);});}
   for(const [cx,cz]of[[-7,-7],[9,8]]){
     const verts:number[]=[];const edges=[[-10,-11],[10,-11],[10,11],[-10,11]];for(let i=0;i<4;i++){const a=edges[i],q=edges[(i+1)%4];for(let j=0;j<10;j++){const u=j/10,v=(j+1)/10;verts.push(cx,12,cz,cx+a[0]*(1-u)+q[0]*u,8-Math.sin(u*Math.PI)*1.1,cz+a[1]*(1-u)+q[1]*u,cx+a[0]*(1-v)+q[0]*v,8-Math.sin(v*Math.PI)*1.1,cz+a[1]*(1-v)+q[1]*v);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.computeVertexNormals();duplo.mesh('DUPLO white tensile canopy',g,'#fffef4');

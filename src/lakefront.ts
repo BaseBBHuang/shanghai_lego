@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { Bricks } from './bricks';
 import { overlapsTheater } from './layout';
@@ -203,6 +204,7 @@ export function createLakefront() {
   }
   for(const [x,z] of [[-5,-77],[5,-76],[-3,-75]]) person(bricks,x,1.46,z,C.red);
   bricks.finish();
+  markAnimated(...boats, ...droplets.map(drop => drop.object));
   return { world, update: (time:number) => {
     droplets.forEach(({object,curve,phase})=>object.position.copy(curve.getPoint((time*.00042+phase)%1)));
     boats.forEach((boat,i)=>{const t=time*.00012+i*2.3;boat.position.set((i?11:-11)+Math.sin(t)*2,.22+Math.sin(t*2)*.035,-59.6+Math.cos(t)*.65);boat.rotation.set(0,(i?-.5:.5)*Math.PI+Math.sin(t)*.06,Math.sin(t*1.7)*.012);});

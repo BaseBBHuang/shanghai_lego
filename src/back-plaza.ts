@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
@@ -387,6 +388,7 @@ export function createBackPlaza() {
     if (!overlapsTheater(x,z,.5)) person(bricks,x,.17,z,[C.red,C.blue,C.white,C.pink,C.yellow][i%5],i*1.7);
   }
   bricks.finish();
+  markAnimated(turntable, ...horses);
   return { world, update: (time: number) => {
     turntable.rotation.y = time * .000075;
     horses.forEach((horse, i) => { horse.position.y = 1.1 + Math.sin(time * .0014 + i * Math.PI / 2) * .28; });

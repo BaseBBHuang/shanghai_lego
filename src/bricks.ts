@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { compactGeometry } from './geometry-optimization.ts';
+import { registerGeometryDetail } from './geometry-detail.ts';
 
 export const PITCH = 2;
 export const COURSE = 2.4;
@@ -11,7 +13,7 @@ export const palette = {
   water: '#12b8df', navy: '#164e8f', glass: '#41bdd7',
 };
 
-const shapes = {
+const sourceShapes = {
   box: new RoundedBoxGeometry(1, 1, 1, 2, .022),
   // Rounded lips catch a small specular highlight, like moulded ABS studs.
   stud: new THREE.LatheGeometry([
@@ -21,9 +23,27 @@ const shapes = {
   ], 16),
   cylinder: new THREE.CylinderGeometry(1, 1, 1, 20),
 };
+const shapes = {
+  box: compactGeometry(sourceShapes.box),
+  stud: compactGeometry(sourceShapes.stud),
+  cylinder: compactGeometry(sourceShapes.cylinder),
+};
+Object.values(sourceShapes).forEach(geometry => geometry.dispose());
+const detailShapes = {
+  box: compactGeometry(new RoundedBoxGeometry(1, 1, 1, 1, .022)),
+  stud: compactGeometry(new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(.56, 0), new THREE.Vector2(.60, .045),
+    new THREE.Vector2(.60, .30), new THREE.Vector2(.57, .36), new THREE.Vector2(0, .36),
+  ], 8)),
+  cylinder: compactGeometry(new THREE.CylinderGeometry(1, 1, 1, 10)),
+};
+// Conservative maximum chord errors relative to the original curved surfaces.
+const shapeErrors = {box: .003, stud: .6 * (1 - Math.cos(Math.PI / 8)), cylinder: 1 - Math.cos(Math.PI / 10)};
 type Shape = keyof typeof shapes;
-type Bucket = { shape: Shape; color: string; matrices: THREE.Matrix4[] };
-type Batch = { buckets: Map<string, Bucket>; materials: Map<string, THREE.MeshPhysicalMaterial> };
+type Bucket = { shape: Shape; colors: string[]; matrices: THREE.Matrix4[]; maxScale: number };
+type Batch = { buckets: Map<string, Bucket> };
+const plastic = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .28, metalness: 0, clearcoat: .32, clearcoatRoughness: .23, envMapIntensity: .6 });
+const colors = new Map<string, THREE.Color>();
 const up = new THREE.Vector3(0, 1, 0);
 
 /** One batch per moving assembly; static parts share geometry and draw calls. */
@@ -31,7 +51,7 @@ export class Bricks {
   private readonly batch: Batch;
   private readonly transform: THREE.Matrix4;
   constructor(public readonly root: THREE.Group, batch?: Batch, transform = new THREE.Matrix4()) {
-    this.batch = batch ?? { buckets: new Map(), materials: new Map() };
+    this.batch = batch ?? { buckets: new Map() };
     this.transform = transform;
   }
 
@@ -44,13 +64,18 @@ export class Bricks {
   }
 
   private add(shape: Shape, color: string, position: THREE.Vector3, scale: THREE.Vector3, rotation = new THREE.Quaternion()) {
-    const key = `${shape}:${color}`;
+    const matrix = this.transform.clone().multiply(new THREE.Matrix4().compose(position, rotation, scale));
+    const maxScale = matrix.getMaxScaleOnAxis();
+    // One large wall should not force all its tiny bricks to use the same detail.
+    const key = `${shape}:${Math.floor(Math.log2(maxScale) / 2)}`;
     let bucket = this.batch.buckets.get(key);
     if (!bucket) {
-      bucket = { shape, color, matrices: [] };
+      bucket = { shape, colors: [], matrices: [], maxScale: 0 };
       this.batch.buckets.set(key, bucket);
     }
-    bucket.matrices.push(this.transform.clone().multiply(new THREE.Matrix4().compose(position, rotation, scale)));
+    bucket.matrices.push(matrix);
+    bucket.colors.push(color);
+    bucket.maxScale = Math.max(bucket.maxScale, maxScale);
   }
 
   box(x: number, y: number, z: number, width: number, height: number, depth: number, color: string) {
@@ -109,14 +134,15 @@ export class Bricks {
   }
 
   finish() {
-    for (const { shape, color, matrices } of this.batch.buckets.values()) {
-      let material = this.batch.materials.get(color);
-      if (!material) {
-        material = new THREE.MeshPhysicalMaterial({ color, roughness: .28, metalness: 0, clearcoat: .32, clearcoatRoughness: .23, envMapIntensity: .6 });
-        this.batch.materials.set(color, material);
-      }
-      const mesh = new THREE.InstancedMesh(shapes[shape], material, matrices.length);
-      matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+    for (const { shape, colors: instanceColors, matrices, maxScale } of this.batch.buckets.values()) {
+      const mesh = new THREE.InstancedMesh(shapes[shape], plastic, matrices.length);
+      registerGeometryDetail(mesh, detailShapes[shape], shapeErrors[shape] * maxScale);
+      matrices.forEach((matrix, index) => {
+        const color = instanceColors[index];
+        if (!colors.has(color)) colors.set(color, new THREE.Color(color));
+        mesh.setMatrixAt(index, matrix);
+        mesh.setColorAt(index, colors.get(color)!);
+      });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.castShadow = true;
       mesh.receiveShadow = true;

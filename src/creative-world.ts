@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
@@ -390,6 +391,7 @@ export function createCreativeWorld() {
   }
   for(const [x,z] of [[16,34],[-18,32],[48,-30],[-18,-35],[18,-34]])visitor(bricks,x,.35,z,C.orange);
   bricks.finish();
+  markAnimated(gondola, ...cars, ...boats);
   return {world,update:(time:number)=>{
     cars.forEach((car,i)=>{
       const u=((time*.000024-i*.0055)%1+1)%1;

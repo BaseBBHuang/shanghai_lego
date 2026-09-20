@@ -1,3 +1,4 @@
+import { markAnimated } from './scene-performance';
 import * as THREE from 'three';
 import { Bricks } from './bricks';
 import { CITY_LAYOUT, STATION_PLAZA_LOOP } from './layout';
@@ -345,5 +346,6 @@ export function createLegoCity(){
   for(const color of ['#8cbd50','#71a943']){const items=foliage.filter(f=>f.color===color),o=new THREE.InstancedMesh(crown,new THREE.MeshStandardMaterial({color,roughness:.8}),items.length);items.forEach((f,i)=>o.setMatrixAt(i,f.matrix));o.name='City woodland foliage';o.castShadow=true;o.receiveShadow=true;world.add(o);}
   for(const [i,x,z]of[[0,-52,-26],[1,-48,-34],[2,-23,-34],[3,6,-38],[4,13,-35],[5,-54,14],[6,-48,32],[7,-4,40],[8,6,40],[9,48,-30],[10,50,-42],[11,21,-47],[12,40,-46],[13,61,16],[14,56,22],[15,-55,38],[16,-7,-30],[17,-10,-30],[18,-5,39],[19,-59,-3]])person(bricks,x,.35,z,[C.red,C.blue,C.white,C.orange][i%4],i*1.1);
   bricks.finish();
+  markAnimated(...boats, ...cars);
   return{world,update:(time:number)=>updates.forEach(fn=>fn(time))};
 }
