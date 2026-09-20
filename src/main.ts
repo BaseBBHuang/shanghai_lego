@@ -13,6 +13,8 @@ import { LEGO_CITY } from './lego-city';
 import { WATER_WORLD } from './water-world';
 import { CITY_ACADEMIES } from './city-academies';
 import { NINJAGO } from './ninjago';
+import { KINGDOM } from './kingdom';
+import { kingdomViewOffset } from './kingdom-layout';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -164,14 +166,24 @@ const landmarks: Landmark[] = [
   { id:'monkie-street',name:'悟空小侠积木街屋',text:'连续错层的紫粉色平顶、蓝绿女儿墙与彩色店招，连接青瓦门楼和临水回廊。',position:architecturePosition(monkiePoint(19,5,70),V(63,93,12),.58),lookAt:V(...monkiePoint(19,5,70))},
   { id:'flower-fruit-mountain',name:'花果山冒险',text:'灰白积木山峰围绕高位洞口，双轨滑道落入水湾，黄色漂流船穿过岛屿、瀑布和石拱洞。',position:architecturePosition(monkiePoint(71,6,31),V(71,91,12),.65),lookAt:V(...monkiePoint(71,6,31))},
   { id:'monkie-hall',name:'悟空小侠绿色大馆',text:'绿色砖墙上叠起红黄蓝腰线，宽大的粉紫色屋顶带折角女儿墙，彩色招牌沿入口一字展开。',position:architecturePosition(monkiePoint(43,7,138),V(63,77,20),.7),lookAt:V(...monkiePoint(43,7,138))},
-  { id:'ninjago',name:'乐高幻影忍者园区',text:'错层绿顶楼、黑顶长馆和红顶长廊围绕灰墙水亭展开。樱花步道通往训练营、飞行设施与南侧小楼，桥下游船河道与悟空小侠相连。',position:()=>V(...NINJAGO.center).add(V(112,138,-58).multiplyScalar(Math.max(1,1/camera.aspect))),lookAt:V(...NINJAGO.center)},
-  { id:'ninjago-entrances',name:'幻影忍者入口与步道',text:'北侧红门连接桥头林间弯路，樱花绿带夹着六边形铺地。主步道绕过训练场和水亭，穿过黑顶小楼旁的南门，通往小龙飞车。',position:()=>V(...NINJAGO.center).add(V(-60,150,-190).multiplyScalar(Math.max(.82,.88/camera.aspect))),lookAt:V(...NINJAGO.center)},
-  { id:'ninjago-temple',name:'乐高幻影忍者之旅',text:'低矮红顶长廊与后侧黑顶场馆相接，白墙红柱的双层门楼挑起黑色四坡屋顶和金色塔尖。',position:architecturePosition(NINJAGO.temple,V(64,70,-38),.82),lookAt:V(...NINJAGO.temple)},
-  { id:'ninjago-water',name:'幻影忍者八角水亭',text:'翘角黑顶与木色檐口盖住灰墙红柱，折角水湾环绕绿色岛台。红栏杆、双灯笼与三座黑顶小棚沿岸展开，浅色步道通向亭身。',position:architecturePosition(NINJAGO.water,V(46,55,-8),.85),lookAt:V(...NINJAGO.water)},
-  { id:'ninjago-jay',name:'杰的重力训练营',text:'蓝色圆碗形训练台配有环形座席，蓝色立柱和灰色围板托起开口朝向广场的黑色弯棚。',position:architecturePosition(NINJAGO.jay,V(32,42,-23),.8),lookAt:V(...NINJAGO.jay)},
-  { id:'ninjago-play',name:'幻影忍者训练场',text:'金顶绿亭与两座小平台由灰色台阶连接，两条红色封闭滑筒落入训练庭院。白棚、风火地画、金色训练环与红色机甲分布在樱花围栏内外。',position:architecturePosition(NINJAGO.play,V(43,54,-28),.86),lookAt:V(...NINJAGO.play)},
-  { id:'ninjago-kai',name:'凯的空中竞技',text:'蓝色中心塔伸出六条飞行臂，彩色飞机座舱沿圆形场地旋转，黑色弯棚围住候乘区。',position:architecturePosition(NINJAGO.kai,V(37,50,12),.72),lookAt:V(...NINJAGO.kai)},
-  { id:'little-dragon',name:'小龙飞车',text:'绿色双轨穿过树林和连续弯道，积木龙头带领列车绕行。红色站房通过步道连接幻影忍者园区南门。',position:architecturePosition(NINJAGO.dragon,V(91,125,20),.82),lookAt:V(...NINJAGO.dragon)},
+  { id:'east-layout',name:'入口右侧·幻影忍者与城堡',text:'从大门沿酒店右侧进入得宝街区，沿河向北抵达幻影忍者。南门连接小龙飞车与城堡广场，皇家竞技场、勇登高塔和巫师飞行器围绕绿地与街道展开。',position:()=>V(100,3,-43).add(V(-33,260,210).multiplyScalar(Math.max(1,1.15/camera.aspect))),lookAt:V(100,3,-43)},
+  { id:'ninjago',name:'乐高幻影忍者园区',text:'错层绿顶楼、黑顶长馆和红顶长廊围绕灰墙水亭展开。樱花步道通往训练营、飞行设施与南侧小楼，桥下游船河道与悟空小侠相连。',position:()=>V(...NINJAGO.center).add(kingdomViewOffset(112,138,-58).multiplyScalar(Math.max(1,1/camera.aspect))),lookAt:V(...NINJAGO.center)},
+  { id:'ninjago-entrances',name:'幻影忍者入口与步道',text:'北侧红门连接桥头林间弯路，樱花绿带夹着六边形铺地。主步道绕过训练场和水亭，穿过黑顶小楼旁的南门，沿林间步道通往城堡区。',position:()=>V(...NINJAGO.center).add(kingdomViewOffset(-60,150,-190).multiplyScalar(Math.max(.82,.88/camera.aspect))),lookAt:V(...NINJAGO.center)},
+  { id:'ninjago-temple',name:'乐高幻影忍者之旅',text:'低矮红顶长廊与后侧黑顶场馆相接，白墙红柱的双层门楼挑起黑色四坡屋顶和金色塔尖。',position:architecturePosition(NINJAGO.temple,kingdomViewOffset(64,70,-38),.82),lookAt:V(...NINJAGO.temple)},
+  { id:'ninjago-water',name:'幻影忍者八角水亭',text:'翘角黑顶与木色檐口盖住灰墙红柱，折角水湾环绕绿色岛台。红栏杆、双灯笼与三座黑顶小棚沿岸展开，浅色步道通向亭身。',position:architecturePosition(NINJAGO.water,kingdomViewOffset(46,55,-8),.85),lookAt:V(...NINJAGO.water)},
+  { id:'ninjago-jay',name:'杰的重力训练营',text:'蓝色圆碗形训练台配有环形座席，蓝色立柱和灰色围板托起开口朝向广场的黑色弯棚。',position:architecturePosition(NINJAGO.jay,kingdomViewOffset(32,42,-23),.8),lookAt:V(...NINJAGO.jay)},
+  { id:'ninjago-play',name:'幻影忍者训练场',text:'金顶绿亭与两座小平台由灰色台阶连接，两条红色封闭滑筒落入训练庭院。白棚、风火地画、金色训练环与红色机甲分布在樱花围栏内外。',position:architecturePosition(NINJAGO.play,kingdomViewOffset(43,54,-28),.86),lookAt:V(...NINJAGO.play)},
+  { id:'ninjago-kai',name:'凯的空中竞技',text:'蓝色中心塔伸出六条飞行臂，彩色飞机座舱沿圆形场地旋转，黑色弯棚围住候乘区。',position:architecturePosition(NINJAGO.kai,kingdomViewOffset(37,50,12),.72),lookAt:V(...NINJAGO.kai)},
+  { id:'little-dragon',name:'小龙飞车',text:'绿色轨道绕着废墟圆塔形成紧凑回环，红顶站棚沿后侧展开。沿林间主街可到城堡广场与入口右侧的得宝街区。',position:architecturePosition(KINGDOM.little,kingdomViewOffset(44,58,-25),.82),lookAt:V(...KINGDOM.little)},
+  { id:'kingdom',name:'乐高城堡园区',text:'大门右侧的城堡园区由蓝色尖塔与灰石城垛围起。木筋房、皇家竞技场、勇登高塔和巫师飞行器沿浅色街道展开，两座门桥跨过蓝色水渠。',position:()=>V(...KINGDOM.center).add(kingdomViewOffset(178,238,-99).multiplyScalar(Math.max(1.14,1.18/camera.aspect))),lookAt:V(...KINGDOM.center)},
+  { id:'kingdom-castle',name:'飞龙城堡',text:'高低圆塔、蓝色尖顶与红旗立在灰石城垛上，绿色飞龙盘踞露台。后方绿色轨道与城堡站房连接。',position:architecturePosition(KINGDOM.castle,kingdomViewOffset(86,100,-45),.88),lookAt:V(...KINGDOM.castle)},
+  { id:'flying-dragon',name:'飞龙过山车',text:'绿色双轨沿城堡后侧升高，在树林上方形成长回程、交叉弯道与连续转弯。龙头列车沿轨道运行。',position:architecturePosition(KINGDOM.dragon,kingdomViewOffset(117,170,-55),1),lookAt:V(...KINGDOM.dragon)},
+  { id:'royal-arena',name:'皇家竞技场',text:'棕色长屋与横向木筋门廊组成竞技场，马车沿绿地中的弯轨巡行，彩色帐篷和小店散落在道路两侧。',position:architecturePosition(KINGDOM.arena,kingdomViewOffset(50,64,-30),.85),lookAt:V(...KINGDOM.arena)},
+  { id:'climbing-towers',name:'勇登高塔',text:'三座带城垛的细长塔柱立在广场中央，红色座椅沿立柱升降，蓝金旗帜与条纹帐篷围绕塔脚。',position:architecturePosition(KINGDOM.towers,kingdomViewOffset(36,47,-26),.8),lookAt:V(...KINGDOM.towers)},
+  { id:'wizard-flyers',name:'巫师飞行器',text:'蓝色半圆棚廊环绕木色旋转飞行设施，浅色林间步道连接蓝顶门桥、木屋小店与皇家竞技场。',position:architecturePosition(KINGDOM.wizard,kingdomViewOffset(37,44,-24),.8),lookAt:V(...KINGDOM.wizard)},
+  { id:'kingdom-street',name:'城堡道路与街景',text:'两条步行路线在城堡广场汇合，路灯、蓝白座椅、彩旗门架和木筋小店沿路排列，连接入口广场、得宝区域与幻影忍者南门。',position:architecturePosition(KINGDOM.street,kingdomViewOffset(107,140,-65),1),lookAt:V(...KINGDOM.street)},
+  { id:'royal-hall',name:'城堡绿色屋顶街屋',text:'深色陡坡山墙与绿色长屋顶并排，蓝色老虎窗、木筋立面和条纹遮阳棚面向城堡南侧街道。',position:architecturePosition(KINGDOM.restaurant,kingdomViewOffset(67,80,-40),.85),lookAt:V(...KINGDOM.restaurant)},
+  { id:'duplo-express',name:'得宝快车与彩色街区',text:'白色张拉棚覆盖彩色花形铺地，小火车沿环线驶过，蓝粉色小店连接城堡入口的林间步道。',position:architecturePosition(KINGDOM.duplo,kingdomViewOffset(60,75,-32),.85),lookAt:V(...KINGDOM.duplo)},
 ];
 function landmarkPosition(index: number) {
   const position = landmarks[index].position;
@@ -188,7 +200,7 @@ landmarks.slice(1).forEach((landmark, index) => {
 
 function setLandmark(index: number) {
   activeLandmark = index;
-  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall','monkie-kid','monkie-waterway','monkie-street','flower-fruit-mountain','monkie-hall','ninjago','ninjago-entrances','ninjago-temple','ninjago-water','ninjago-jay','ninjago-play','ninjago-kai','little-dragon'].includes(landmarks[index].id);
+  const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall','monkie-kid','monkie-waterway','monkie-street','flower-fruit-mountain','monkie-hall','east-layout','ninjago','ninjago-entrances','ninjago-temple','ninjago-water','ninjago-jay','ninjago-play','ninjago-kai','little-dragon','kingdom','kingdom-castle','flying-dragon','royal-arena','climbing-towers','wizard-flyers','kingdom-street','royal-hall','duplo-express'].includes(landmarks[index].id);
   document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
   const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
   locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);

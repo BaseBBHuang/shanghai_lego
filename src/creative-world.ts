@@ -323,7 +323,7 @@ export function createCreativeWorld() {
     for(const t of [.015,.985])b.box((t-.5)*length,.19,0,.8,deckTop(t)-.19,4.5,C.gray);
     b.finish();
   }
-  bridge('Eastern island bridge',65,-22,94,-31);
+  // The eastern crossing is built with the shared Ninjago entrance road.
   bridge('Northern island bridge',29,-63,35,-111);
 
   // Water jets follow the actual inner shoreline, leaving the excursion route clear.

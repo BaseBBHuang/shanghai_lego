@@ -62,9 +62,19 @@ export function heartlakePoint(x: number, y: number, z: number) {
 /** The Monkie Kid entry shares the Heartlake road and garden bridge landing. */
 export const MONKIE_LAYOUT = { x: 38, z: 96 } as const;
 export function monkiePoint(x:number,y:number,z:number){return heartlakePoint(x+MONKIE_LAYOUT.x,y,z+MONKIE_LAYOUT.z);}
-/** Ninjago continues south of Monkie Kid, with the same map axes and brick scale. */
-export const NINJAGO_LAYOUT = { x: 10, z: 205 } as const;
-export function ninjagoPoint(x:number,y:number,z:number){return monkiePoint(x+NINJAGO_LAYOUT.x,y,z+NINJAGO_LAYOUT.z);}
+/** Registered to the entrance, carousel and Creative World ground contacts in the map.
+ * Keep the existing building proportions while matching the district's footprint.
+ * The vertical origin keeps the shared pedestrian surface at y=.87.
+ */
+export const EAST_DISTRICT_LAYOUT = { origin: [101.52, .694, -152.32], yaw: -.565, scale: .472, heightScale: .55 } as const;
+export function ninjagoPoint(x:number,y:number,z:number):[number,number,number]{
+  const {origin,yaw,scale}=EAST_DISTRICT_LAYOUT,c=Math.cos(yaw),s=Math.sin(yaw);
+  return [origin[0]+(c*x+s*z)*scale,y,origin[2]+(-s*x+c*z)*scale];
+}
+export function ninjagoLocal(x:number,z:number):[number,number]{
+  const {origin,yaw,scale}=EAST_DISTRICT_LAYOUT,c=Math.cos(yaw),s=Math.sin(yaw),dx=x-origin[0],dz=z-origin[2];
+  return [(c*dx-s*dz)/scale,(s*dx+c*dz)/scale];
+}
 export function overlapsMonkieDistrict(x:number,z:number,padding=0){
   return z>MONKIE_LAYOUT.z-26-padding&&z<MONKIE_LAYOUT.z+171+padding&&x>MONKIE_LAYOUT.x-31-padding;
 }

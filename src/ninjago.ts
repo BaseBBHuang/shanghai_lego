@@ -1,9 +1,11 @@
+import { NINJAGO_SOUTH_APPROACH } from './kingdom-layout';
+import { createParkTrees } from './park-trees';
 import * as THREE from 'three';
 import polygonClipping, { type Pair, type Polygon } from 'polygon-clipping';
 import { Bricks } from './bricks';
 import { createDetailedTrainingCourt, createDetailedWaterPavilion } from './ninjago-details';
-import { CITY_LAYOUT, NINJAGO_LAYOUT, ninjagoPoint } from './layout';
-import { createCreativeRiverCurve, creativeToMonkie } from './river-layout';
+import { EAST_DISTRICT_LAYOUT, monkiePoint, ninjagoPoint, ninjagoLocal } from './layout';
+import { createCreativeRiverCurve, CREATIVE_WORLD } from './river-layout';
 import { polygonShapes, riverPolygonsInMonkie } from './river-surface';
 
 type Point=readonly [number,number];
@@ -11,7 +13,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const C={cream:'#f6eed4',ivory:'#e8debc',red:'#b9242d',scarlet:'#d63037',black:'#323638',gold:'#d8b957',green:'#418554',lime:'#88bb56',water:'#32b5df',blue:'#278cba',pink:'#e6a0ca',white:'#fbf3df',brown:'#795b43'};
 export const NINJAGO = {
   center:ninjagoPoint(58,3,55),temple:ninjagoPoint(74,4,1),water:ninjagoPoint(68,3,46),
-  jay:ninjagoPoint(4,3,85),play:ninjagoPoint(48,3,100),kai:ninjagoPoint(115,3,69),dragon:ninjagoPoint(133,5,153),
+  jay:ninjagoPoint(4,3,85),play:ninjagoPoint(48,3,100),kai:ninjagoPoint(115,3,69),
 } as const;
 export const NINJAGO_GATEWAYS={
   north:{position:[-14,62] as Point,width:11,yaw:Math.PI/2},
@@ -21,12 +23,11 @@ const gatePosts=({position:[x,z],width,yaw}:typeof NINJAGO_GATEWAYS.north):[Poin
 const [northOuter,northInner]=gatePosts(NINJAGO_GATEWAYS.north);
 const [southWest,southEast]=gatePosts(NINJAGO_GATEWAYS.south);
 export const NINJAGO_PATHS={
-  north:[[0,-48],[-5,-30],[-6,-10],[-9,15],[-15,35],[-22,53],[-22,62],[-14,62],[-6,62],[12,61],[28,62]] as readonly Point[],
-  south:[[95,94],[103,107],[107,117],[111,127],[103,129],[94,133],[80,155],[78,195]] as readonly Point[],
-  dragon:[[111,127],[111,130],[110,134]] as readonly Point[],
-  bridge:[[-54,15],[-31.5,15],[-9,15]] as readonly Point[],
+  north:[...[[40.18,-232.72],[55,-226],[74,-207],[85,-182],[86,-159]].map(([x,z])=>ninjagoLocal(x,z)),[-22,53],[-22,62],[-14,62],[-6,62],[12,61],[28,62]] as readonly Point[],
+  south:NINJAGO_SOUTH_APPROACH,
+  bridge:[...[[57,-139],[68,-136]].map(([x,z])=>ninjagoLocal(x,z)),[-22,62]] as readonly Point[],
   west:[[-9,15],[-15,35],[-22,53]] as readonly Point[],
-  creative:[[-82,-52],[-74,-30],[-62,-7],[-54,15]] as readonly Point[],
+  creative:[[36.74,-162.2],[46,-152],[51,-143],[57,-139]].map(([x,z])=>ninjagoLocal(x,z)),
   promenade:[[28,62],[38,68],[49,74],[63,78],[79,86],[95,94]] as readonly Point[],
   pavilion:[[28,62],[37,47],[43,30],[58,22],[84,22],[101,31],[100,45],[92,58],[92,76],[95,94]] as readonly Point[],
 };
@@ -34,10 +35,10 @@ export const NINJAGO_PATHS={
 /** Reference-map district: the western river remains part of the park's shared water mesh. */
 export function createNinjago(){
   const world=new THREE.Group();world.name='LEGO Ninjago reference district';
-  world.position.set(...ninjagoPoint(0,.55,0));world.rotation.y=CITY_LAYOUT.yaw;world.scale.set(CITY_LAYOUT.scale,1,CITY_LAYOUT.scale);
+  world.position.set(...EAST_DISTRICT_LAYOUT.origin);world.rotation.y=EAST_DISTRICT_LAYOUT.yaw;world.scale.set(EAST_DISTRICT_LAYOUT.scale,EAST_DISTRICT_LAYOUT.heightScale,EAST_DISTRICT_LAYOUT.scale);
   const bricks=new Bricks(world),updates:((t:number)=>void)[]=[],materials=new Map<string,THREE.MeshStandardMaterial>();
-  const river=riverPolygonsInMonkie(1.3).map(p=>p.map(r=>r.map(([x,z])=>[x-NINJAGO_LAYOUT.x,z-NINJAGO_LAYOUT.z] as Pair)));
-  const riverPoints=createCreativeRiverCurve().getSpacedPoints(2200).map(creativeToMonkie).map(p=>p.sub(V(NINJAGO_LAYOUT.x,0,NINJAGO_LAYOUT.z)));
+  const river=riverPolygonsInMonkie(1.3).map(p=>p.map(r=>r.map(([x,z])=>{const [wx,,wz]=monkiePoint(x,0,z);return ninjagoLocal(wx,wz) as Pair;})));
+  const riverPoints=createCreativeRiverCurve().getSpacedPoints(2200).map(p=>{const [x,z]=ninjagoLocal(p.x+CREATIVE_WORLD.x,p.z+CREATIVE_WORLD.z);return V(x,0,z);});
   function mesh(name:string,g:THREE.BufferGeometry,color:string,parent:THREE.Object3D=world){
     if(!materials.has(color))materials.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,side:THREE.DoubleSide}));
     const m=new THREE.Mesh(g,materials.get(color)!);m.name=name;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
@@ -53,10 +54,23 @@ export function createNinjago(){
     const m=mesh(name,new THREE.CylinderGeometry(r,r,h,segments),color,parent);m.position.set(x,y+h/2,z);return m;
   }
   function curve(points:readonly Point[]){const c=new THREE.CatmullRomCurve3(points.map(([x,z])=>V(x,0,z)),false,'catmullrom',.3);c.arcLengthDivisions=800;return c;}
+  const crossingHeight=(p:THREE.Vector3)=>.32+4.5*(1-THREE.MathUtils.smoothstep(Math.min(...riverPoints.map(q=>p.distanceTo(q)))*EAST_DISTRICT_LAYOUT.scale,6,10));
+  function crossingGeometry(c:THREE.CatmullRomCurve3,width:number){
+    const vertices:number[]=[],count=Math.ceil(c.getLength()*3);
+    const edge=(u:number)=>{const p=c.getPointAt(u),t=c.getTangentAt(u),y=crossingHeight(p);return [-1,1].map(side=>V(p.x+t.z*side*width/2,y,p.z-t.x*side*width/2));};
+    const face=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,d:THREE.Vector3)=>vertices.push(...a.toArray(),...b.toArray(),...c.toArray(),...a.toArray(),...c.toArray(),...d.toArray());
+    for(let i=0;i<count;i++){const [a,b]=edge(i/count),[c,d]=edge((i+1)/count),low=(p:THREE.Vector3)=>p.clone().add(V(0,-.2,0));face(a,b,d,c);face(a,c,low(c),low(a));face(d,b,low(b),low(d));}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();return g;
+  }
   const paths:{curve:THREE.CatmullRomCurve3;width:number}[]=[];
   function path(name:string,points:readonly Point[],width:number,endHeight=.32){
     const c=curve(points),outline:Point[]=[];
     for(const side of [-1,1])for(let i=0;i<=160;i++){const u=side<0?i/160:1-i/160,p=c.getPointAt(u),t=c.getTangentAt(u);outline.push([p.x+t.z*side*width/2,p.z-t.x*side*width/2]);}
+    if(name==='Monkie Kid to Ninjago continuous approach'){
+      const verge:Point[]=[];
+      for(const side of [-1,1])for(let i=0;i<=160;i++){const u=side<0?i/160:1-i/160,p=c.getPointAt(u),t=c.getTangentAt(u);verge.push([p.x+t.z*side*(width/2+8),p.z-t.x*side*(width/2+8)]);}
+      slab('Ninjago woodland approach ground',verge,-.08,.085,'#83b554',true);
+    }
     const m=slab(name,outline,.19,.13,C.cream,true);
     if(endHeight===.32){
       // The courtyard supplies the interior paving, without coplanar road overlays.
@@ -77,6 +91,9 @@ export function createNinjago(){
         if(i===0)face(b,a,low(a),low(b));if(i===159)face(c,d,low(d),low(c));
       }
       m.geometry.dispose();m.geometry=new THREE.BufferGeometry();m.geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));m.geometry.computeVertexNormals();
+    }
+    if(name==='Creative island to Ninjago bridge'){
+      m.geometry.dispose();m.geometry=crossingGeometry(c,width);m.position.y=0;
     }
     paths.push({curve:c,width});return c;
   }
@@ -181,7 +198,7 @@ export function createNinjago(){
     for(let x=-w/2+.8;x<w/2-.5;x+=1.8)for(let z=-d/2+.8;z<d/2-.5;z+=1.8){b.box(x,y+.235,z,1.76,.025,1.76,color);if(Math.round(x+z)%5===0)b.at(x,y+.26,z,0,.27).stud(0,0,0,color);}
   }
 
-  slab('Ninjago landscaped brick base',[[-37,-42],[21,-44],[82,-28],[140,-8],[146,70],[126,110],[175,139],[180,192],[150,210],[93,212],[53,169],[18,130],[-21,112],[-35,72]],-.08,.09,'#83b554',true);
+  slab('Ninjago landscaped brick base',[[-37,-42],[21,-44],[82,-28],[140,-8],[146,70],[126,110],[128,142],[93,150],[53,144],[18,130],[-21,112],[-35,72]],-.08,.09,'#83b554',true);
   const court:Point[]=[northInner,[-7,53],[-6,37],[-3,15],[0,-3],[0,-28],[37,-33],[78,-15],[120,8],[135,30],[136,66],[132,94],[118,112],southEast,southWest,[97,124],[88,128],[74,131],[27,120],[-8,109],[-21,91],[-22,70],northOuter];
   const courtyard=slab('Ninjago continuous ivory courtyard',court,.19,.13,C.cream,true);
   // Pale hexagonal paving continues from each gate across the entire pedestrian court.
@@ -199,20 +216,18 @@ export function createNinjago(){
   courtyard.material=new THREE.MeshStandardMaterial({map:pavingTexture,roughness:.8,side:THREE.DoubleSide});
   path('Monkie Kid to Ninjago continuous approach',NINJAGO_PATHS.north,8);
   path('Ninjago south exit promenade',NINJAGO_PATHS.south,8);
-  path('Little dragon queue approach',NINJAGO_PATHS.dragon,5,2.72);
   path('West bridge to Ninjago courtyard',NINJAGO_PATHS.west,7);
   path('Creative island to Ninjago bridge',NINJAGO_PATHS.creative,6);
   path('Ninjago main garden promenade',NINJAGO_PATHS.promenade,9);
   path('Ninjago pavilion and hall walkway',NINJAGO_PATHS.pavilion,6);
   paths.push({curve:curve(NINJAGO_PATHS.bridge),width:6.3});
-  disk('South promenade turning plaza',78,195,5.7,.19,.13,C.cream);
-  // Continuous raised bridge: deck and rails rise together, leaving room for river boats.
+  // The bridge follows the relocated west entrance across the existing boat river.
   const bridge=group('Ninjago western river bridge',0,0),bb=new Bricks(bridge);
+  const bridgeCurve=curve(NINJAGO_PATHS.bridge);
+  mesh('Ninjago continuous curved bridge deck',crossingGeometry(bridgeCurve,6.3),C.cream,bridge);
   for(let i=0;i<72;i++){
-    const u=i/72,v=(i+1)/72,x=-54+45*u,nx=-54+45*v;
-    const h=(t:number)=>.32+3.5*THREE.MathUtils.smoothstep(Math.min(t,1-t),0,.24);
-    bb.beam(V(x,h(u)-.14,15),V(nx,h(v)-.14,15),.28,6.3,C.cream);
-    for(const side of [-1,1]){bb.box(x,h(u),15+side*3,.11,1.05,.11,C.blue);bb.beam(V(x,h(u)+1.05,15+side*3),V(nx,h(v)+1.05,15+side*3),.1,.1,C.blue);}
+    const u=i/72,v=(i+1)/72,p=bridgeCurve.getPointAt(u),q=bridgeCurve.getPointAt(v),t=bridgeCurve.getTangentAt(u),nt=bridgeCurve.getTangentAt(v);
+    for(const side of [-1,1]){const a=V(p.x+t.z*side*3,crossingHeight(p),p.z-t.x*side*3),b=V(q.x+nt.z*side*3,crossingHeight(q),q.z-nt.x*side*3);bb.box(a.x,a.y,a.z,.11,1.05,.11,C.blue);bb.beam(a.add(V(0,1.05,0)),b.add(V(0,1.05,0)),.1,.1,C.blue);}
   }
   bb.finish();
   for(const [name,{position:[x,z],width,yaw}]of Object.entries(NINJAGO_GATEWAYS))gate(`Ninjago ${name} red gateway`,x,z,width,yaw);
@@ -225,7 +240,8 @@ export function createNinjago(){
   slab('North entrance woodland verge',[[-27,45],[-26,28],[-21,12],[-17,-8],[-20,-25],[-26,-16],[-32,14],[-34,38]],.07,.04,'#78a853',true);
 
   // The skyline garden marks the opposite bank beside the same bridge in both references.
-  const skyline=group('Ninjago bridge miniature skyline garden',-76,-3),mb=new Bricks(skyline);
+  const [skylineX,skylineZ]=ninjagoLocal(51,-132);
+  const skyline=group('Ninjago bridge miniature skyline garden',skylineX,skylineZ),mb=new Bricks(skyline);
   mb.box(0,.22,0,14,.12,12,'#a2c87b');
   for(const [x,z,w,d,h,color]of[[-4,0,1.6,1.7,12,'#d0ad6c'],[-1,-2,1.6,1.6,21,'#87c9d1'],[2,1,2,2,17,'#58b4c5'],[5,-1,1.3,1.7,19,'#87d0d7'],[0,3,1.4,1.4,13,'#438dc3']] as const){
     mb.box(x,.34,z,w,h,d,color);
@@ -323,40 +339,14 @@ export function createNinjago(){
     const p=bricks.at(x,.32,z);p.box(0,0,0,.18,3.2,.18,C.red);hipRoof(p,3.7,3.7,3.2,C.black,.65,3);p.box(0,.55,0,2,.18,1.5,C.brown);
   }
 
-  // Green dragon coaster: two tight turns and a long return, with visible brick sleepers.
-  const dragon=group('Little dragon green coaster',0,0),db=new Bricks(dragon);
-  const track=new THREE.CatmullRomCurve3([
-    V(108,3,137),V(121,3,136),V(143,5,128),V(157,12,133),V(163,15,145),V(153,11,151),V(139,6,144),
-    V(128,4,155),V(139,4,169),V(154,6,169),V(154,8,160),V(143,7,159),V(143,5,175),V(161,4,188),
-    V(151,3,198),V(125,4,191),V(111,7,174),V(119,10,165),V(131,8,175),V(122,5,184),V(105,3,169),V(98,3,151),
-  ],true,'catmullrom',.38);track.arcLengthDivisions=1800;
-  const sideAt=(u:number)=>V().crossVectors(V(0,1,0),track.getTangentAt(u)).normalize();
-  for(const side of [-1,1]){
-    const points=Array.from({length:601},(_,i)=>track.getPointAt(i/600).addScaledVector(sideAt(i/600),side*.7));
-    mesh('Little dragon continuous green rail',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points,true),800,.14,6,true),'#41813e',dragon);
-  }
-  for(let i=0;i<350;i++){
-    const u=i/350,p=track.getPointAt(u),side=sideAt(u);db.beam(p.clone().addScaledVector(side,-.97),p.clone().addScaledVector(side,.97),.14,.18,C.gold);
-    if(i%10===0){db.box(p.x,.1,p.z,1,.3,1,C.ivory);db.cylinder(p.x,.4,p.z,.16,p.y-.4,C.green);}
-  }
-  const station=group('Little dragon open red roof station',110,137),sb=new Bricks(station);
-  sb.box(0,.32,-2.8,24,2.4,2.3,C.ivory);sb.box(0,.32,2.8,24,2.4,2.3,C.ivory);
-  for(const x of [-11,-6,0,6,11])for(const z of [-3.5,3.5])sb.box(x,2.72,z,.3,3.5,.3,C.red);
-  roof(sb,25,9,6.25,C.red,1.8);sign(station,'小龙飞车',0,5.2,4,10,1,C.green);sb.finish();
-  const cars:THREE.Group[]=[];
-  for(let i=0;i<5;i++){
-    const car=new THREE.Group();car.name=i?'Little dragon passenger car':'Little dragon head car';dragon.add(car);cars.push(car);const b=new Bricks(car);
-    b.box(0,.05,0,2.2,.5,3.3,C.green);b.box(0,.55,-1.15,1.9,.7,.35,C.red);person(b,0,.65,0,i%2?C.blue:C.red);b.box(0,1.1,.75,1.8,.12,.14,C.gold);
-    if(i===0){b.box(0,.5,2,2,1.7,2,C.green);b.box(0,.6,3.1,1.6,.7,1.2,C.green);for(const x of [-.85,.85]){b.box(x,1.7,2.6,.22,.3,.5,C.white);b.box(x,1.8,2.82,.1,.14,.14,C.black);b.beam(V(x,2,1.7),V(x*1.4,3,1.2),.22,.22,C.gold);}for(let j=0;j<3;j++)b.box(0,2+j*.12,1.4-j*.6,.3,.4,.4,C.gold);}
-    b.finish();
-  }
-  db.finish();updates.push(t=>cars.forEach((car,i)=>{const u=((t*.000023-i*.008)%1+1)%1,p=track.getPointAt(u),tangent=track.getTangentAt(u),right=sideAt(u),up=V().crossVectors(tangent,right).normalize();car.position.copy(p);car.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,tangent));}));
-
   // Clustered LEGO leaves and flower plates distinguish the pink garden from the outer woodland.
   const plantingClearance=paths.map(p=>({points:p.curve.getSpacedPoints(140),width:p.width}));
+  const woodland=createParkTrees(world,bricks);
   function tree(x:number,z:number,s=1,cherry=false){
-    if(riverPoints.some(p=>Math.hypot(p.x-x,p.z-z)<6.1+2*s))return false;
+    if(x>140&&z>70)return false;
+    if(riverPoints.some(p=>Math.hypot(p.x-x,p.z-z)<5.7/EAST_DISTRICT_LAYOUT.scale+2*s))return false;
     if(plantingClearance.some(p=>p.points.some(q=>Math.hypot(q.x-x,q.z-z)<p.width/2+2.7*s)))return false;
+    if(!cherry){woodland.tree(x,z,s,Math.round(x+z)%3===0,.32);return true;}
     const b=bricks.at(x,.32,z,0,s),leaf=cherry?C.pink:'#62a14b';b.box(0,0,0,.45,cherry?5.3:3.8,.45,C.brown);
     for(let i=0;i<(cherry?10:8);i++){
       const a=i*2.4,spread=cherry?1.8:1.3,px=Math.cos(a)*spread,pz=Math.sin(a)*spread,y=(cherry?4.2:3.1)+i%3*.65;b.beam(V(0,cherry?2.8:2,0),V(px,y,pz),.2,.23,C.brown);
@@ -374,7 +364,9 @@ export function createNinjago(){
   slab('South dojo garden island',[[71,107],[97,107],[98,128],[76,131],[69,125]],.323,.018,'#a0be6b');
   for(let i=0;i<25;i++){tree(-38+Math.sin(i*1.7)*4,-19+i*4.5,1.45);tree(-47+Math.sin(i*2.2)*4,-22+i*4.6,1.3);}
   for(let i=0;i<28;i++){tree(147+Math.sin(i*1.4)*4,-12+i*4.6,1.1+i%3*.13);tree(-37+Math.sin(i*1.8)*4,-32+i*5.2,.95+i%3*.15);}
-  for(let i=0;i<20;i++){tree(93+i*4.2,207+Math.sin(i)*3,1.1+i%3*.12);tree(177+Math.sin(i)*3,119+i*4.5,1.1+i%3*.13);}
+  const northWalk=curve(NINJAGO_PATHS.north);
+  for(let i=7;i<27;i++){const p=northWalk.getPointAt(i/34),t=northWalk.getTangentAt(i/34);for(const side of [-1,1])tree(p.x+t.z*side*9,p.z-t.x*side*9,1.2+i%3*.1);}
+  woodland.finish('Ninjago existing park woodland');
   for(const [x,z]of[[20,57],[46,36],[43,60],[55,79],[89,51],[101,38],[85,81],[91,99],[111,107],[60,113],[29,98],[2,58]]){
     for(let i=0;i<3;i++)person(bricks,x+i*.7,.33,z+i%2*.8,[C.red,C.blue,C.white][i],i*1.7);
   }

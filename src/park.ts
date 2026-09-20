@@ -5,6 +5,7 @@ import { createBrickStreet } from './brick-street';
 import { ENTRANCE_LAYOUT } from './layout';
 import { createMonkieKid } from './monkie-kid';
 import { createNinjago } from './ninjago';
+import { createKingdom } from './kingdom';
 import { createBackPlaza } from './back-plaza';
 import { createCreativeWorld } from './creative-world';
 import { createLakefront } from './lakefront';
@@ -15,7 +16,7 @@ import { createWaterWorld } from './water-world';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
-export const PARK_BOUNDS = { minX: -254, maxX: 270, minZ: -400, maxZ: 62 } as const;
+export const PARK_BOUNDS = { minX: -254, maxX: 260, minZ: -552, maxZ: 62 } as const;
 
 export function createPark(): Park {
   const world = new THREE.Group();
@@ -59,7 +60,8 @@ export function createPark(): Park {
   pave([[axisX, streetRearZ], [axisX, 10]], 5);
   // Continue the peach centre strip from the gate forecourt to the covered passage.
   bricks.box(axisX, .64, (streetFrontZ + gateZ - 12) / 2, 8, .035, gateZ - 12 - streetFrontZ, '#f6cdb4');
-  pave([[60, 24], [69, 2], [67, -38], [96, -78], [96, -144], [80, -185], [78, -199]]);
+  // The east branch joins the registered DUPLO / castle streets at the hotel garden.
+  pave([[60, 24], [69, 2], [67, -8]]);
   pave([[-69, 18], [-64, 4], [-65, -12]]);
   pave([[-69, 18], [-87, 11], [-108, 8], [-124, 5]]);
 
@@ -67,14 +69,15 @@ export function createPark(): Park {
   world.add(createBrickStreet());
   const outer = createMonkieKid();
   const ninjago = createNinjago();
+  const kingdom = createKingdom();
   const plaza = createBackPlaza();
   const creative = createCreativeWorld();
   const lakefront = createLakefront();
   const restaurantWharf = createRestaurantWharf();
   const city = createLegoCity();
   const waterWorld = createWaterWorld();
-  world.add(city.world, outer.world, ninjago.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world, waterWorld.world);
-  updates.push(city.update, outer.update, ninjago.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update, waterWorld.update);
+  world.add(city.world, outer.world, ninjago.world, kingdom.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world, waterWorld.world);
+  updates.push(city.update, outer.update, ninjago.update, kingdom.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update, waterWorld.update);
 
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .35, z, 0, scale);
@@ -126,7 +129,7 @@ export function createPark(): Park {
     bench.brick(0, .8, 0, 3, 1, C.orange, .6);
     bench.brick(0, 1.4, -.7, 3, 1, C.orange, .8);
   }
-  for (const [x, z] of [[-27,44],[39,37],[70,-43],[-54,22],[60,17],[91,-86]]) {
+  for (const [x, z] of [[-27,44],[39,37],[82,-48],[-54,22],[60,17],[91,-86]]) {
     bricks.brick(x, .4, z, 1, 1, C.gray, .8);
     bricks.cylinder(x, 1.2, z, .18, 5.6, C.black);
     bricks.brick(x, 6.8, z, 1, 1, C.yellow, .8);

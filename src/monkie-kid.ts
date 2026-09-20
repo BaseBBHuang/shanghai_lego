@@ -1,3 +1,4 @@
+import { createParkTrees } from './park-trees';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Bricks } from './bricks';
@@ -311,20 +312,18 @@ export function createMonkieKid(){
   updates.push(t=>rafts.forEach((raft,i)=>{const u=(.04+t*.000014+i/3)%1,p=boatRoute.getPointAt(u),f=boatRoute.getTangentAt(u),right=V().crossVectors(V(0,1,0),f).normalize(),up=V().crossVectors(f,right).normalize();raft.position.copy(p);raft.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,up,f));raft.visible=!(p.x>88&&p.z>30&&p.z<108||p.x>81&&p.z<30);}));
 
   // Border planting is intentionally separate from the public courts and boat channels.
-  const foliage:{p:THREE.Vector3;s:THREE.Vector3;c:THREE.Color}[]=[];
+  const woodland=createParkTrees(world,b);
   const roadSamples=new THREE.CatmullRomCurve3(HEARTLAKE_ROADS.south.map(([x,z])=>V(x-MONKIE_LAYOUT.x,0,z-MONKIE_LAYOUT.z)),false,'catmullrom',.42).getSpacedPoints(300);
   function tree(x:number,z:number,s=1,conifer=false){
     if(z>148&&x>4-2*s&&x<18+2*s)return;
     if(riverSamples.some(p=>Math.hypot(p.x-x,p.z-z)<4.4/CITY_LAYOUT.scale+1.5*s)||basinSamples.some(p=>Math.hypot(p.x-x,p.z-z)<CLOUD_BASIN_WIDTH/2+1.5*s))return;
     if(roadSamples.some(p=>Math.hypot(p.x-x,p.z-z)<HEARTLAKE_ROADS.pavementWidth/2+2*s))return;
-    b.cylinder(x,.12,z,.17*s,2.6*s,'#97845c');
-    for(let i=0;i<(conifer?5:7);i++){const a=i*2.4,r=conifer?1.45-i*.22:1.25;foliage.push({p:V(x+(conifer?0:Math.cos(a)*.66*s),(conifer?2.3+i*.75:3.1+i%3*.5)*s,z+(conifer?0:Math.sin(a)*.66*s)),s:V(r*s,(conifer?1.9:1.4)*s,r*s),c:new THREE.Color(i%2?'#7eb64c':'#619e46')});}
+    woodland.tree(x,z,s,conifer);
   }
   for(let i=0;i<42;i++){const z=-16+i*4.35;for(const x of [108,114])tree(x+Math.sin(i*2.4),z,.9+(i%4)*.15,i%3===0);}
   for(let i=0;i<22;i++){tree(-16+i*5.4,-22+Math.sin(i*2)*2,1.1+(i%3)*.18,i%3===1);tree(-12+i*5.4,164+Math.sin(i*2)*2,1+(i%4)*.1,i%4===1);}
   for(const [x,z,s]of[[-14,17,1.1],[-13,30,.85],[-15,48,1.1],[-11,57,.9],[-4,61,.8],[17,83,.7],[54,16,1],[57,10,.9],[62,50,.85],[64,70,.8],[77,92,.8],[83,116,1],[74,122,1],[3,147,.95],[9,155,.9]])tree(x,z,s,Math.round(z)%3===0);
-  const leaves=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshStandardMaterial({roughness:.92}),foliage.length);
-  foliage.forEach((f,i)=>{leaves.setMatrixAt(i,new THREE.Matrix4().compose(f.p,new THREE.Quaternion(),f.s));leaves.setColorAt(i,f.c);});leaves.name='Monkie Kid clustered border trees';leaves.castShadow=true;leaves.receiveShadow=true;world.add(leaves);
+  woodland.finish('Monkie Kid clustered border trees');
   for(const [x,z]of[[22,18],[24,35],[19,57],[16,72],[20,88],[22,102],[21,120],[5,130],[55,125],[-7,87],[-10,112]]){
     for(let i=0;i<3;i++)person(b,x+i*.8,.34,z+(i%2)*.9,[C.red,C.white,C.blue][i],i*.7);
   }
