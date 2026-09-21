@@ -1,4 +1,6 @@
+import { finishWork } from './loading-work';
 import { markAnimated } from './scene-performance';
+import { indexPoints } from './spatial-points';
 import { NINJAGO_SOUTH_APPROACH } from './kingdom-layout';
 import { createParkTrees } from './park-trees';
 import * as THREE from 'three';
@@ -34,12 +36,24 @@ export const NINJAGO_PATHS={
 };
 
 /** Reference-map district: the western river remains part of the park's shared water mesh. */
-export function createNinjago(){
-  const world=new THREE.Group();world.name='LEGO Ninjago reference district';
-  world.position.set(...EAST_DISTRICT_LAYOUT.origin);world.rotation.y=EAST_DISTRICT_LAYOUT.yaw;world.scale.set(EAST_DISTRICT_LAYOUT.scale,EAST_DISTRICT_LAYOUT.heightScale,EAST_DISTRICT_LAYOUT.scale);
+export function createNinjago() { return finishWork(prepareNinjago()); }
+
+export function* prepareNinjago(){
+  yield 0;
+  const world=new THREE.Group();yield 0.00636943;
+  world.name='LEGO Ninjago reference district';
+  yield 0.01273885;
+  world.position.set(...EAST_DISTRICT_LAYOUT.origin);yield 0.01910828;
+  world.rotation.y=EAST_DISTRICT_LAYOUT.yaw;yield 0.02547771;
+  world.scale.set(EAST_DISTRICT_LAYOUT.scale,EAST_DISTRICT_LAYOUT.heightScale,EAST_DISTRICT_LAYOUT.scale);
+  yield 0.03184713;
   const bricks=new Bricks(world),updates:((t:number)=>void)[]=[],materials=new Map<string,THREE.MeshStandardMaterial>();
+  yield 0.03821656;
   const river=riverPolygonsInMonkie(1.3).map(p=>p.map(r=>r.map(([x,z])=>{const [wx,,wz]=monkiePoint(x,0,z);return ninjagoLocal(wx,wz) as Pair;})));
+  yield 0.04458599;
   const riverPoints=createCreativeRiverCurve().getSpacedPoints(2200).map(p=>{const [x,z]=ninjagoLocal(p.x+CREATIVE_WORLD.x,p.z+CREATIVE_WORLD.z);return V(x,0,z);});
+  yield 0.05095541;
+  const riverIndex=indexPoints(riverPoints);
   function mesh(name:string,g:THREE.BufferGeometry,color:string,parent:THREE.Object3D=world){
     if(!materials.has(color))materials.set(color,new THREE.MeshStandardMaterial({color,roughness:.54,side:THREE.DoubleSide}));
     const m=new THREE.Mesh(g,materials.get(color)!);m.name=name;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
@@ -55,7 +69,8 @@ export function createNinjago(){
     const m=mesh(name,new THREE.CylinderGeometry(r,r,h,segments),color,parent);m.position.set(x,y+h/2,z);return m;
   }
   function curve(points:readonly Point[]){const c=new THREE.CatmullRomCurve3(points.map(([x,z])=>V(x,0,z)),false,'catmullrom',.3);c.arcLengthDivisions=800;return c;}
-  const crossingHeight=(p:THREE.Vector3)=>.32+4.5*(1-THREE.MathUtils.smoothstep(Math.min(...riverPoints.map(q=>p.distanceTo(q)))*EAST_DISTRICT_LAYOUT.scale,6,10));
+  yield 0.05732484;
+  const crossingHeight=(p:THREE.Vector3)=>.32+4.5*(1-THREE.MathUtils.smoothstep(Math.hypot(riverIndex.distance(p.x,p.z),p.y)*EAST_DISTRICT_LAYOUT.scale,6,10));
   function crossingGeometry(c:THREE.CatmullRomCurve3,width:number){
     const vertices:number[]=[],count=Math.ceil(c.getLength()*3);
     const edge=(u:number)=>{const p=c.getPointAt(u),t=c.getTangentAt(u),y=crossingHeight(p);return [-1,1].map(side=>V(p.x+t.z*side*width/2,y,p.z-t.x*side*width/2));};
@@ -63,6 +78,7 @@ export function createNinjago(){
     for(let i=0;i<count;i++){const [a,b]=edge(i/count),[c,d]=edge((i+1)/count),low=(p:THREE.Vector3)=>p.clone().add(V(0,-.2,0));face(a,b,d,c);face(a,c,low(c),low(a));face(d,b,low(b),low(d));}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();return g;
   }
+  yield 0.06369427;
   const paths:{curve:THREE.CatmullRomCurve3;width:number}[]=[];
   function path(name:string,points:readonly Point[],width:number,endHeight=.32){
     const c=curve(points),outline:Point[]=[];
@@ -197,64 +213,114 @@ export function createNinjago(){
     for(let x=-w/2+.8;x<w/2-.5;x+=1.8)for(let z=-d/2+.8;z<d/2-.5;z+=1.8){b.box(x,y+.235,z,1.76,.025,1.76,color);if(Math.round(x+z)%5===0)b.at(x,y+.26,z,0,.27).stud(0,0,0,color);}
   }
 
+  yield 0.07006369;
   slab('Ninjago landscaped brick base',[[-37,-42],[21,-44],[82,-28],[140,-8],[146,70],[126,110],[128,142],[93,150],[53,144],[18,130],[-21,112],[-35,72]],-.08,.09,'#83b554',true);
+  yield 0.07643312;
   const court:Point[]=[northInner,[-7,53],[-6,37],[-3,15],[0,-3],[0,-28],[37,-33],[78,-15],[120,8],[135,30],[136,66],[132,94],[118,112],southEast,southWest,[97,124],[88,128],[74,131],[27,120],[-8,109],[-21,91],[-22,70],northOuter];
+  yield 0.08280255;
   const courtyard=slab('Ninjago continuous ivory courtyard',court,.19,.13,C.cream,true);
   // Pale hexagonal paving continues from each gate across the entire pedestrian court.
-  const paving=document.createElement('canvas');paving.width=512;paving.height=296;const pavingContext=paving.getContext('2d')!;
-  pavingContext.fillStyle=C.cream;pavingContext.fillRect(0,0,512,296);pavingContext.strokeStyle='#fffbee';pavingContext.lineWidth=5;
-  for(let col=-1;col<=3;col++)for(let row=-1;row<=2;row++){
+  yield 0.08917197;
+  const paving=document.createElement('canvas');yield 0.0955414;
+  paving.width=512;yield 0.10191083;
+  paving.height=296;yield 0.10828025;
+  const pavingContext=paving.getContext('2d')!;
+  yield 0.11464968;
+  pavingContext.fillStyle=C.cream;yield 0.12101911;
+  pavingContext.fillRect(0,0,512,296);yield 0.12738854;
+  pavingContext.strokeStyle='#fffbee';yield 0.13375796;
+  pavingContext.lineWidth=5;
+  yield 0.14012739;
+  for(let col=-1;col<=3;col++){yield 0.14012739;for(let row=-1;row<=2;row++){
     const x=col*256,z=row*296+(col%2)*148;pavingContext.beginPath();
     for(let edge=0;edge<=6;edge++){const a=edge*Math.PI/3,px=x+Math.cos(a)*512/3,pz=z+Math.sin(a)*512/3;edge?pavingContext.lineTo(px,pz):pavingContext.moveTo(px,pz);}
     pavingContext.stroke();
-  }
-  const pavingTexture=new THREE.CanvasTexture(paving);pavingTexture.colorSpace=THREE.SRGBColorSpace;pavingTexture.wrapS=pavingTexture.wrapT=THREE.RepeatWrapping;pavingTexture.anisotropy=8;
+  }}
+  yield 0.14649682;
+  const pavingTexture=new THREE.CanvasTexture(paving);yield 0.15286624;
+  pavingTexture.colorSpace=THREE.SRGBColorSpace;yield 0.15923567;
+  pavingTexture.wrapS=pavingTexture.wrapT=THREE.RepeatWrapping;yield 0.1656051;
+  pavingTexture.anisotropy=8;
+  yield 0.17197452;
   const groundPositions=courtyard.geometry.getAttribute('position'),pavingUV:number[]=[];
-  for(let i=0;i<groundPositions.count;i++)pavingUV.push(groundPositions.getX(i)/12,groundPositions.getZ(i)/(4*Math.sqrt(3)));
+  yield 0.17834395;
+  for(let i=0;i<groundPositions.count;i++){yield 0.17834395;pavingUV.push(groundPositions.getX(i)/12,groundPositions.getZ(i)/(4*Math.sqrt(3)));}
+  yield 0.18471338;
   courtyard.geometry.setAttribute('uv',new THREE.Float32BufferAttribute(pavingUV,2));
+  yield 0.1910828;
   courtyard.material=new THREE.MeshStandardMaterial({map:pavingTexture,roughness:.8,side:THREE.DoubleSide});
+  yield 0.19745223;
   path('Monkie Kid to Ninjago continuous approach',NINJAGO_PATHS.north,8);
+  yield 0.20382166;
   path('Ninjago south exit promenade',NINJAGO_PATHS.south,8);
+  yield 0.21019108;
   path('West bridge to Ninjago courtyard',NINJAGO_PATHS.west,7);
+  yield 0.21656051;
   path('Creative island to Ninjago bridge',NINJAGO_PATHS.creative,6);
+  yield 0.22292994;
   path('Ninjago main garden promenade',NINJAGO_PATHS.promenade,9);
+  yield 0.22929936;
   path('Ninjago pavilion and hall walkway',NINJAGO_PATHS.pavilion,6);
+  yield 0.23566879;
   paths.push({curve:curve(NINJAGO_PATHS.bridge),width:6.3});
   // The bridge follows the relocated west entrance across the existing boat river.
+  yield 0.24203822;
   const bridge=group('Ninjago western river bridge',0,0),bb=new Bricks(bridge);
+  yield 0.24840764;
   const bridgeCurve=curve(NINJAGO_PATHS.bridge);
+  yield 0.25477707;
   mesh('Ninjago continuous curved bridge deck',crossingGeometry(bridgeCurve,6.3),C.cream,bridge);
-  for(let i=0;i<72;i++){
+  yield 0.2611465;
+  for(let i=0;i<72;i++){yield 0.2611465;
     const u=i/72,v=(i+1)/72,p=bridgeCurve.getPointAt(u),q=bridgeCurve.getPointAt(v),t=bridgeCurve.getTangentAt(u),nt=bridgeCurve.getTangentAt(v);
     for(const side of [-1,1]){const a=V(p.x+t.z*side*3,crossingHeight(p),p.z-t.x*side*3),b=V(q.x+nt.z*side*3,crossingHeight(q),q.z-nt.x*side*3);bb.box(a.x,a.y,a.z,.11,1.05,.11,C.blue);bb.beam(a.add(V(0,1.05,0)),b.add(V(0,1.05,0)),.1,.1,C.blue);}
   }
+  yield 0.26751592;
   bb.finish();
-  for(const [name,{position:[x,z],width,yaw}]of Object.entries(NINJAGO_GATEWAYS))gate(`Ninjago ${name} red gateway`,x,z,width,yaw);
+  yield 0.27388535;
+  for(const [name,{position:[x,z],width,yaw}]of Object.entries(NINJAGO_GATEWAYS)){yield 0.27388535;gate(`Ninjago ${name} red gateway`,x,z,width,yaw);}
+  yield 0.28025478;
   fence([northOuter,[-22,70],[-21,91],[-8,109],[27,120],[74,131],[88,128],[97,124],southWest]);
+  yield 0.2866242;
   fence([southEast,[118,112],[132,94],[140,68],[140,33],[127,10]]);
+  yield 0.29299363;
   fence([northInner,[-7,53],[-6,37],[-3,15],[0,-3],[0,-28]]);
   // The bridge and woodland road join outside the north gate; planted verges frame its opening.
+  yield 0.29936306;
   slab('North gate inner cherry verge',[[-13,68],[-6,67],[6,66],[16,67],[17,72],[4,71],[-9,73],[-18,72]],.323,.06,'#91b95d');
+  yield 0.30573248;
   slab('North gate green hall verge',[[-13,56],[-5,55],[4,49],[23,49],[24,54],[6,55],[-4,59],[-13,59]],.323,.06,'#91b95d');
+  yield 0.31210191;
   slab('North entrance woodland verge',[[-27,45],[-26,28],[-21,12],[-17,-8],[-20,-25],[-26,-16],[-32,14],[-34,38]],.07,.04,'#78a853',true);
 
   // The skyline garden marks the opposite bank beside the same bridge in both references.
+  yield 0.31847134;
   const [skylineX,skylineZ]=ninjagoLocal(51,-132);
+  yield 0.32484076;
   const skyline=group('Ninjago bridge miniature skyline garden',skylineX,skylineZ),mb=new Bricks(skyline);
+  yield 0.33121019;
   mb.box(0,.22,0,14,.12,12,'#a2c87b');
-  for(const [x,z,w,d,h,color]of[[-4,0,1.6,1.7,12,'#d0ad6c'],[-1,-2,1.6,1.6,21,'#87c9d1'],[2,1,2,2,17,'#58b4c5'],[5,-1,1.3,1.7,19,'#87d0d7'],[0,3,1.4,1.4,13,'#438dc3']] as const){
+  yield 0.33757962;
+  for(const [x,z,w,d,h,color]of[[-4,0,1.6,1.7,12,'#d0ad6c'],[-1,-2,1.6,1.6,21,'#87c9d1'],[2,1,2,2,17,'#58b4c5'],[5,-1,1.3,1.7,19,'#87d0d7'],[0,3,1.4,1.4,13,'#438dc3']] as const){yield 0.33757962;
     mb.box(x,.34,z,w,h,d,color);
     for(let j=0;j<h/.7;j++)mb.box(x,.55+j*.7,z+d/2+.02,w+.07,.055,.07,C.ivory);
     for(const dx of [-w/2,w/2])mb.box(x+dx,.34,z+d/2+.06,.09,h,.09,C.white);
     mb.cylinder(x,h+.34,z,.07,2.4,C.gold);mb.at(x,h+.34,z,0,.45).stud(0,0,0,color);
   }
+  yield 0.34394904;
   mb.finish();
 
   // 76–78: a rear black hall, short red links and low red wings flank a taller gatehouse.
-  const back=lowHall('Ninjago long black roof hall',25,-14,44,19,5.1,C.black,2.9,true);back.b.finish();
-  const link=lowHall('Ninjago low connecting hall',53,-5,18,18,4.2,C.red,2.1);link.b.finish();
+  yield 0.35031847;
+  const back=lowHall('Ninjago long black roof hall',25,-14,44,19,5.1,C.black,2.9,true);yield 0.3566879;
+  back.b.finish();
+  yield 0.36305732;
+  const link=lowHall('Ninjago low connecting hall',53,-5,18,18,4.2,C.red,2.1);yield 0.36942675;
+  link.b.finish();
+  yield 0.37579618;
   const red=lowHall('Ninjago red roof main hall',84,3,56,19,4.3,C.red,3.05);
-  for(const side of [-1,1]){
+  yield 0.38216561;
+  for(const side of [-1,1]){yield 0.38216561;
     const awning=red.b.at(side*18,0,11.6);hipRoof(awning,23,5.6,4.25,C.black,.6,4);
     awning.box(0,.32,.25,21.6,3.88,3.5,C.cream);
     for(const x of [-10,-5,0,5,10])awning.box(x,.32,2.04,.27,3.95,.25,C.red);
@@ -265,28 +331,53 @@ export function createNinjago(){
       awning.box(x,1.05,2.16,.12,1.8,.12,C.red);
     }
   }
+  yield 0.38853503;
   red.b.finish();
+  yield 0.39490446;
   const portal=group('Ninjago golden spire entrance',84,15),pb=new Bricks(portal);
   // Two piers leave a real passage; the red upper storey has white inset panels.
-  for(const x of [-4.2,4.2]){pb.box(x,.32,0,1.5,5.6,5,C.cream);pb.box(x-.58,.32,2.55,.24,5.6,.2,C.red);pb.box(x+.58,.32,2.55,.24,5.6,.2,C.red);}
+  yield 0.40127389;
+  for(const x of [-4.2,4.2]){yield 0.40127389;pb.box(x,.32,0,1.5,5.6,5,C.cream);pb.box(x-.58,.32,2.55,.24,5.6,.2,C.red);pb.box(x+.58,.32,2.55,.24,5.6,.2,C.red);}
+  yield 0.40764331;
   pb.box(0,5.72,0,10,4.3,5.8,C.red);
-  for(const x of [-3.5,0,3.5]){pb.box(x,6.25,3,1.85,2.9,.14,C.white);pb.box(x,6.25,3.12,.14,2.9,.12,C.red);}
+  yield 0.41401274;
+  for(const x of [-3.5,0,3.5]){yield 0.41401274;pb.box(x,6.25,3,1.85,2.9,.14,C.white);pb.box(x,6.25,3.12,.14,2.9,.12,C.red);}
+  yield 0.42038217;
   hipRoof(pb,13.8,10,10.1,C.black,2.65,9);
-  for(let i=0;i<6;i++)pb.cylinder(0,12.97+i*.43,0,.76-i*.105,.42,C.gold);
+  yield 0.42675159;
+  for(let i=0;i<6;i++){yield 0.42675159;pb.cylinder(0,12.97+i*.43,0,.76-i*.105,.42,C.gold);}
+  yield 0.43312102;
   hipRoof(pb,13.2,5.5,5.48,C.black,.72,4);
-  sign(portal,'NINJAGO',0,4.88,2.96,8.2,1.05);pb.finish();
+  yield 0.43949045;
+  sign(portal,'NINJAGO',0,4.88,2.96,8.2,1.05);yield 0.44585987;
+  pb.finish();
 
   // 75: a broad flat green roof, a rear terrace and a small raised green clerestory.
+  yield 0.4522293;
   const green=group('Ninjago green roof training hall',12,33),gb=new Bricks(green);
-  gb.box(0,.32,0,31,.2,22,C.ivory);gb.box(0,.52,0,30,3.5,21,C.cream);
-  for(let x=-13.8;x<14;x+=2.3){gb.box(x,.65,10.58,1.9,2.75,.15,'#a7bcb0');gb.box(x-1,.6,10.7,.12,3.15,.16,C.ivory);}
-  gb.box(5,.52,-12,21,3.5,8,C.cream);flatRoof(gb.at(5,0,-12),22.5,9,4.15,C.green,C.ivory);
+  yield 0.45859873;
+  gb.box(0,.32,0,31,.2,22,C.ivory);yield 0.46496815;
+  gb.box(0,.52,0,30,3.5,21,C.cream);
+  yield 0.47133758;
+  for(let x=-13.8;x<14;x+=2.3){yield 0.47133758;gb.box(x,.65,10.58,1.9,2.75,.15,'#a7bcb0');gb.box(x-1,.6,10.7,.12,3.15,.16,C.ivory);}
+  yield 0.47770701;
+  gb.box(5,.52,-12,21,3.5,8,C.cream);yield 0.48407643;
+  flatRoof(gb.at(5,0,-12),22.5,9,4.15,C.green,C.ivory);
+  yield 0.49044586;
   flatRoof(gb,33,24,4.15,C.green,C.ivory);
-  gb.box(6,4.4,-6.5,13,1.65,8,C.cream);gb.box(6,5.25,-2.42,11.8,.65,.13,'#8da97c');
+  yield 0.49681529;
+  gb.box(6,4.4,-6.5,13,1.65,8,C.cream);yield 0.50318471;
+  gb.box(6,5.25,-2.42,11.8,.65,.13,'#8da97c');
+  yield 0.50955414;
   flatRoof(gb.at(6,0,-6.5),14.5,9.2,6.06,'#2e774b',C.gold);
-  gb.box(0,3.35,10.84,30,.68,.45,C.green);gb.finish();
+  yield 0.51592357;
+  gb.box(0,3.35,10.84,30,.68,.45,C.green);yield 0.52229299;
+  gb.finish();
 
-  const waterCourt=createDetailedWaterPavilion();waterCourt.position.set(68,0,46);world.add(waterCourt);
+  yield 0.52866242;
+  const waterCourt=createDetailedWaterPavilion();yield 0.53503185;
+  waterCourt.position.set(68,0,46);yield 0.54140127;
+  world.add(waterCourt);
 
   function halfCanopy(b:Bricks,r:number,start:number,end:number,postColor=C.red){
     const sections=18;
@@ -298,53 +389,110 @@ export function createNinjago(){
       p.box(0,4.33,1.2,w,.065,.1,C.gold);
     }
   }
+  yield 0.5477707;
   const jay=group('Jay gravity training camp',4,85),jb=new Bricks(jay);
-  disk('Jay round foundation',0,0,13,.32,.23,C.ivory,jay);disk('Jay blue activity floor',0,0,8.8,.55,.12,C.blue,jay);
-  for(let i=0;i<6;i++)disk('Jay stepped circular blue bowl',0,0,8.2-i*.52,.68+i*.27,.28,i%2?'#65b6cb':'#318caf',jay);
+  yield 0.55414013;
+  disk('Jay round foundation',0,0,13,.32,.23,C.ivory,jay);yield 0.56050955;
+  disk('Jay blue activity floor',0,0,8.8,.55,.12,C.blue,jay);
+  yield 0.56687898;
+  for(let i=0;i<6;i++){yield 0.56687898;disk('Jay stepped circular blue bowl',0,0,8.2-i*.52,.68+i*.27,.28,i%2?'#65b6cb':'#318caf',jay);}
+  yield 0.57324841;
   halfCanopy(jb,12,-.8*Math.PI,.38*Math.PI,C.blue);
-  const spinner=new THREE.Group();spinner.name='Animated Jay spinning platform';jay.add(spinner);const js=new Bricks(spinner);
-  js.cylinder(0,2.1,0,3.9,.22,'#a6d8df');js.cylinder(0,2.32,0,2.7,.3,C.blue);
-  for(let i=0;i<10;i++){const a=i*Math.PI/5,p=js.at(0,0,0,a);p.box(0,2.25,5.8,1.5,.25,1.4,C.blue);p.box(0,2.5,6.35,1.5,.72,.22,C.blue);if(i%2===0)person(p,0,2.5,5.7,C.white,Math.PI);}
-  for(let i=0;i<24;i++){const a=i*Math.PI/12,p=jb.at(Math.sin(a)*8.8,0,Math.cos(a)*8.8,a);p.box(0,.65,0,.12,2.1,.12,C.gold);p.box(0,2.76,0,2.35,.12,.12,C.gold);}
-  js.finish();jb.finish();markAnimated(spinner);updates.push(t=>spinner.rotation.y=t*.00018);
+  yield 0.57961783;
+  const spinner=new THREE.Group();yield 0.58598726;
+  spinner.name='Animated Jay spinning platform';yield 0.59235669;
+  jay.add(spinner);yield 0.59872611;
+  const js=new Bricks(spinner);
+  yield 0.60509554;
+  js.cylinder(0,2.1,0,3.9,.22,'#a6d8df');yield 0.61146497;
+  js.cylinder(0,2.32,0,2.7,.3,C.blue);
+  yield 0.61783439;
+  for(let i=0;i<10;i++){yield 0.61783439;const a=i*Math.PI/5,p=js.at(0,0,0,a);p.box(0,2.25,5.8,1.5,.25,1.4,C.blue);p.box(0,2.5,6.35,1.5,.72,.22,C.blue);if(i%2===0)person(p,0,2.5,5.7,C.white,Math.PI);}
+  yield 0.62420382;
+  for(let i=0;i<24;i++){yield 0.62420382;const a=i*Math.PI/12,p=jb.at(Math.sin(a)*8.8,0,Math.cos(a)*8.8,a);p.box(0,.65,0,.12,2.1,.12,C.gold);p.box(0,2.76,0,2.35,.12,.12,C.gold);}
+  yield 0.63057325;
+  js.finish();yield 0.63694268;
+  jb.finish();yield 0.6433121;
+  markAnimated(spinner);yield 0.64968153;
+  updates.push(t=>spinner.rotation.y=t*.00018);
 
-  const playground=createDetailedTrainingCourt();playground.position.set(48,0,100);world.add(playground);
+  yield 0.65605096;
+  const playground=createDetailedTrainingCourt();yield 0.66242038;
+  playground.position.set(48,0,100);yield 0.66878981;
+  world.add(playground);
 
+  yield 0.67515924;
   const kai=group('Kai sky masters round ride',115,69),kb=new Bricks(kai);
-  disk('Kai cream ride plinth',0,0,14,.32,.23,C.ivory,kai);disk('Kai green circular floor',0,0,11.6,.55,.08,'#b5ce8d',kai);
+  yield 0.68152866;
+  disk('Kai cream ride plinth',0,0,14,.32,.23,C.ivory,kai);yield 0.68789809;
+  disk('Kai green circular floor',0,0,11.6,.55,.08,'#b5ce8d',kai);
+  yield 0.69426752;
   halfCanopy(kb,13,-.4*Math.PI,.35*Math.PI);
-  kb.cylinder(0,.63,0,2.3,1.1,C.blue);kb.cylinder(0,1.73,0,1.4,4.3,C.blue);
-  for(let i=0;i<6;i++)kb.cylinder(0,6.03+i*.32,0,2.15-Math.abs(i-2)*.35,.33,C.blue);
-  const rotor=new THREE.Group();rotor.name='Animated Kai flying arms';kai.add(rotor);const kr=new Bricks(rotor);
-  for(let i=0;i<6;i++){
+  yield 0.70063694;
+  kb.cylinder(0,.63,0,2.3,1.1,C.blue);yield 0.70700637;
+  kb.cylinder(0,1.73,0,1.4,4.3,C.blue);
+  yield 0.7133758;
+  for(let i=0;i<6;i++){yield 0.7133758;kb.cylinder(0,6.03+i*.32,0,2.15-Math.abs(i-2)*.35,.33,C.blue);}
+  yield 0.71974522;
+  const rotor=new THREE.Group();yield 0.72611465;
+  rotor.name='Animated Kai flying arms';yield 0.73248408;
+  kai.add(rotor);yield 0.7388535;
+  const kr=new Bricks(rotor);
+  yield 0.74522293;
+  for(let i=0;i<6;i++){yield 0.74522293;
     const a=i*Math.PI/3,p=kr.at(0,0,0,a),color=[C.blue,C.red,'#e9ae29',C.green,C.blue,'#ed8f20'][i];p.beam(V(0,5.5,0),V(0,1.8,9),.36,.4,i%2?C.blue:C.gold);
     p.box(0,1.4,9,1.8,.5,3.8,color);p.box(0,1.72,8.4,4,.2,1.35,color);p.box(0,1.9,10.3,2.2,.5,.5,color);person(p,0,1.95,9,C.red);p.box(0,2.5,8,1.6,.12,.12,C.gold);
   }
-  kr.finish();kb.finish();markAnimated(rotor);updates.push(t=>rotor.rotation.y=-t*.00013);
+  yield 0.75159236;
+  kr.finish();yield 0.75796178;
+  kb.finish();yield 0.76433121;
+  markAnimated(rotor);yield 0.77070064;
+  updates.push(t=>rotor.rotation.y=-t*.00013);
+  yield 0.77707006;
   const dojo=group('Ninjago small south dojo',85,117),dbuild=new Bricks(dojo);
-  dbuild.box(0,.32,0,20,.23,12,C.ivory);dbuild.box(0,.55,0,19,6.1,11,C.cream);flatRoof(dbuild,21,13,6.7,C.black,C.red);
-  dbuild.box(0,6.3,5.62,19,.26,.28,C.red);dbuild.box(0,1.05,5.6,19,.18,.23,C.red);
-  for(const x of [-7,-3.5,0,4,7]){dbuild.box(x,1.3,5.63,2.1,3.2,.17,x<0?C.red:'#83bdc6');dbuild.box(x,4.5,5.7,2.2,.13,.2,C.ivory);}
-  dbuild.box(0,1,-5.6,19,.18,.2,C.red);dbuild.at(9.7,0,1).box(0,4.8,0,3.5,.35,9,C.red);
-  for(const x of [-7,-5.5])dbuild.at(x,6.94,-3.7,0,.55).stud(0,0,0,C.gold);
-  sign(dojo,'忍者道场',0,5.47,5.83,7,.65,C.red);dbuild.finish();
+  yield 0.78343949;
+  dbuild.box(0,.32,0,20,.23,12,C.ivory);yield 0.78980892;
+  dbuild.box(0,.55,0,19,6.1,11,C.cream);yield 0.79617834;
+  flatRoof(dbuild,21,13,6.7,C.black,C.red);
+  yield 0.80254777;
+  dbuild.box(0,6.3,5.62,19,.26,.28,C.red);yield 0.8089172;
+  dbuild.box(0,1.05,5.6,19,.18,.23,C.red);
+  yield 0.81528662;
+  for(const x of [-7,-3.5,0,4,7]){yield 0.81528662;dbuild.box(x,1.3,5.63,2.1,3.2,.17,x<0?C.red:'#83bdc6');dbuild.box(x,4.5,5.7,2.2,.13,.2,C.ivory);}
+  yield 0.82165605;
+  dbuild.box(0,1,-5.6,19,.18,.2,C.red);yield 0.82802548;
+  dbuild.at(9.7,0,1).box(0,4.8,0,3.5,.35,9,C.red);
+  yield 0.8343949;
+  for(const x of [-7,-5.5]){yield 0.8343949;dbuild.at(x,6.94,-3.7,0,.55).stud(0,0,0,C.gold);}
+  yield 0.84076433;
+  sign(dojo,'忍者道场',0,5.47,5.83,7,.65,C.red);yield 0.84713376;
+  dbuild.finish();
+  yield 0.85350318;
   const eastPlay=group('Ninjago east climbing court',119,30),eb=new Bricks(eastPlay);
-  eb.box(0,.32,0,12,.15,14,'#9fb675');for(const x of [-5,5])for(const z of [-6,6])eb.box(x,.47,z,.3,4.6,.3,C.red);
-  for(const z of [-6,6])eb.box(0,5.07,z,11.5,.28,.55,C.red);
-  for(let row=0;row<3;row++)for(let col=0;col<4;col++){const x=-3.5+col*2.3,z=-4+row*3.5;eb.box(x,.5,z,1.9,.6+row*.35,2,[C.green,C.gold,C.blue,C.red][(row+col)%4]);eb.at(x,1.1+row*.35,z,0,.5).stud(0,0,0,C.green);}
+  yield 0.85987261;
+  eb.box(0,.32,0,12,.15,14,'#9fb675');yield 0.86624204;
+  for(const x of [-5,5]){yield 0.86624204;for(const z of [-6,6])eb.box(x,.47,z,.3,4.6,.3,C.red);}
+  yield 0.87261146;
+  for(const z of [-6,6]){yield 0.87261146;eb.box(0,5.07,z,11.5,.28,.55,C.red);}
+  yield 0.87898089;
+  for(let row=0;row<3;row++){yield 0.87898089;for(let col=0;col<4;col++){const x=-3.5+col*2.3,z=-4+row*3.5;eb.box(x,.5,z,1.9,.6+row*.35,2,[C.green,C.gold,C.blue,C.red][(row+col)%4]);eb.at(x,1.1+row*.35,z,0,.5).stud(0,0,0,C.green);}}
+  yield 0.88535032;
   eb.finish();
   // Small individual black parasols sit behind both rides and beside the training court.
-  for(const [x,z]of[[-1,68],[7,67],[15,69],[97,62],[98,54],[105,48],[114,48],[123,50]]){
+  yield 0.89171975;
+  for(const [x,z]of[[-1,68],[7,67],[15,69],[97,62],[98,54],[105,48],[114,48],[123,50]]){yield 0.89171975;
     const p=bricks.at(x,.32,z);p.box(0,0,0,.18,3.2,.18,C.red);hipRoof(p,3.7,3.7,3.2,C.black,.65,3);p.box(0,.55,0,2,.18,1.5,C.brown);
   }
 
   // Clustered LEGO leaves and flower plates distinguish the pink garden from the outer woodland.
-  const plantingClearance=paths.map(p=>({points:p.curve.getSpacedPoints(140),width:p.width}));
+  yield 0.89808917;
+  const plantingClearance=paths.map(p=>({index:indexPoints(p.curve.getSpacedPoints(140)),width:p.width}));
+  yield 0.9044586;
   const woodland=createParkTrees(world,bricks);
   function tree(x:number,z:number,s=1,cherry=false){
     if(x>140&&z>70)return false;
-    if(riverPoints.some(p=>Math.hypot(p.x-x,p.z-z)<5.7/EAST_DISTRICT_LAYOUT.scale+2*s))return false;
-    if(plantingClearance.some(p=>p.points.some(q=>Math.hypot(q.x-x,q.z-z)<p.width/2+2.7*s)))return false;
+    if(riverIndex.distance(x,z)<5.7/EAST_DISTRICT_LAYOUT.scale+2*s)return false;
+    if(plantingClearance.some(p=>p.index.distance(x,z)<p.width/2+2.7*s))return false;
     if(!cherry){woodland.tree(x,z,s,Math.round(x+z)%3===0,.32);return true;}
     const b=bricks.at(x,.32,z,0,s),leaf=cherry?C.pink:'#62a14b';b.box(0,0,0,.45,cherry?5.3:3.8,.45,C.brown);
     for(let i=0;i<(cherry?10:8);i++){
@@ -355,23 +503,37 @@ export function createNinjago(){
     }
     return true;
   }
-  for(const [x,z]of[[-8,40],[34,20],[40,48],[-19,80],[29,79],[75,130],[108,103],[124,12],[135,44],[114,119]]){
+  yield 0.91082803;
+  for(const [x,z]of[[-8,40],[34,20],[40,48],[-19,80],[29,79],[75,130],[108,103],[124,12],[135,44],[114,119]]){yield 0.91082803;
     if(tree(x,z,1.45,true))disk('Cherry tree planting bed',x,z,2.8,.325,.06,'#94b86a');
   }
-  for(const [x,z]of[[-6,53],[4,51],[16,50]])if(tree(x,z,1.05,true))disk('North entry cherry planting bed',x,z,2.2,.39,.05,'#91b95d');
-  disk('Jay garden island',4,85,15,.323,.018,'#a0be6b');disk('Kai garden island',115,69,16,.323,.018,'#a0be6b');
+  yield 0.91719745;
+  for(const [x,z]of[[-6,53],[4,51],[16,50]]){yield 0.91719745;if(tree(x,z,1.05,true))disk('North entry cherry planting bed',x,z,2.2,.39,.05,'#91b95d');}
+  yield 0.92356688;
+  disk('Jay garden island',4,85,15,.323,.018,'#a0be6b');yield 0.92993631;
+  disk('Kai garden island',115,69,16,.323,.018,'#a0be6b');
+  yield 0.93630573;
   slab('South dojo garden island',[[71,107],[97,107],[98,128],[76,131],[69,125]],.323,.018,'#a0be6b');
-  for(let i=0;i<25;i++){tree(-38+Math.sin(i*1.7)*4,-19+i*4.5,1.45);tree(-47+Math.sin(i*2.2)*4,-22+i*4.6,1.3);}
-  for(let i=0;i<28;i++){tree(147+Math.sin(i*1.4)*4,-12+i*4.6,1.1+i%3*.13);tree(-37+Math.sin(i*1.8)*4,-32+i*5.2,.95+i%3*.15);}
+  yield 0.94267516;
+  for(let i=0;i<25;i++){yield 0.94267516;tree(-38+Math.sin(i*1.7)*4,-19+i*4.5,1.45);tree(-47+Math.sin(i*2.2)*4,-22+i*4.6,1.3);}
+  yield 0.94904459;
+  for(let i=0;i<28;i++){yield 0.94904459;tree(147+Math.sin(i*1.4)*4,-12+i*4.6,1.1+i%3*.13);tree(-37+Math.sin(i*1.8)*4,-32+i*5.2,.95+i%3*.15);}
+  yield 0.95541401;
   const northWalk=curve(NINJAGO_PATHS.north);
-  for(let i=7;i<27;i++){const p=northWalk.getPointAt(i/34),t=northWalk.getTangentAt(i/34);for(const side of [-1,1])tree(p.x+t.z*side*9,p.z-t.x*side*9,1.2+i%3*.1);}
+  yield 0.96178344;
+  for(let i=7;i<27;i++){yield 0.96178344;const p=northWalk.getPointAt(i/34),t=northWalk.getTangentAt(i/34);for(const side of [-1,1])tree(p.x+t.z*side*9,p.z-t.x*side*9,1.2+i%3*.1);}
+  yield 0.96815287;
   woodland.finish('Ninjago existing park woodland');
-  for(const [x,z]of[[20,57],[46,36],[43,60],[55,79],[89,51],[101,38],[85,81],[91,99],[111,107],[60,113],[29,98],[2,58]]){
+  yield 0.97452229;
+  for(const [x,z]of[[20,57],[46,36],[43,60],[55,79],[89,51],[101,38],[85,81],[91,99],[111,107],[60,113],[29,98],[2,58]]){yield 0.97452229;
     for(let i=0;i<3;i++)person(bricks,x+i*.7,.33,z+i%2*.8,[C.red,C.blue,C.white][i],i*1.7);
   }
-  for(const [x,z]of[[25,49],[35,78],[88,69],[94,45],[22,96],[70,95]]){
+  yield 0.98089172;
+  for(const [x,z]of[[25,49],[35,78],[88,69],[94,45],[22,96],[70,95]]){yield 0.98089172;
     bricks.box(x,.33,z,2.6,.4,.8,C.black);bricks.box(x,.73,z,2.8,.12,1,C.brown);bricks.box(x,.85,z-.4,2.8,.55,.15,C.brown);
   }
+  yield 0.98726115;
   bricks.finish();
+  yield 0.99363057;
   return {world,update:(time:number)=>updates.forEach(update=>update(time))};
 }

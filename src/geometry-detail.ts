@@ -20,10 +20,14 @@ export function createGeometryDetail(root: THREE.Object3D) {
   root.traverse(object => {
     if (object instanceof THREE.InstancedMesh) {
       const detail = details.get(object);
-      if (detail) { if (!object.boundingSphere) object.computeBoundingSphere(); meshes.push({mesh: object, detail}); }
+      if (detail) {
+        if (!object.boundingSphere) object.computeBoundingSphere();
+        if (!object.boundingBox) object.computeBoundingBox();
+        meshes.push({mesh: object, detail});
+      }
     }
   });
-  const sphere = new THREE.Sphere(), forward = new THREE.Vector3(), offset = new THREE.Vector3();
+  const forward = new THREE.Vector3(), corner = new THREE.Vector3();
   return {
     fullQuality() { for (const {mesh, detail} of meshes) mesh.geometry = detail.full; },
     update(camera: THREE.PerspectiveCamera, pixelHeight: number) {
@@ -31,8 +35,16 @@ export function createGeometryDetail(root: THREE.Object3D) {
       const focalLength = pixelHeight * camera.projectionMatrix.elements[5] * .5;
       for (const {mesh, detail} of meshes) {
         if (!mesh.visible) continue;
-        sphere.copy(mesh.boundingSphere!).applyMatrix4(mesh.matrixWorld);
-        const nearDepth = offset.copy(sphere.center).sub(camera.position).dot(forward) - sphere.radius;
+        // A whole-park sphere extends far in front of a flat landscape. Use the
+        // nearest corner of its transformed box for the same conservative pixel
+        // error bound, without forcing every distant stud to use full geometry.
+        const b = mesh.boundingBox!, e = mesh.matrixWorld.elements;
+        corner.set(
+          forward.x*e[0]+forward.y*e[1]+forward.z*e[2] >= 0 ? b.min.x : b.max.x,
+          forward.x*e[4]+forward.y*e[5]+forward.z*e[6] >= 0 ? b.min.y : b.max.y,
+          forward.x*e[8]+forward.y*e[9]+forward.z*e[10] >= 0 ? b.min.z : b.max.z,
+        ).applyMatrix4(mesh.matrixWorld).sub(camera.position);
+        const nearDepth = corner.dot(forward);
         const error = nearDepth > 0 ? detail.error * mesh.matrixWorld.getMaxScaleOnAxis() * focalLength / nearDepth : Infinity;
         // Hysteresis avoids toggling repeatedly during slow camera motion.
         if (error > .1) mesh.geometry = detail.full;

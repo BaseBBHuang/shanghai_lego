@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 export const sources = ['back-plaza','brick-street','bricks','city-academies','creative-world','entrance',
   'heartlake-garden','heartlake-splash','heartlake-waterfront','kingdom-builders','kingdom-layout','kingdom-rides',
   'kingdom','lakefront','layout','lego-city','monkie-kid','ninjago-details','ninjago','park-base','park-navigation',
-  'park-trees','park','restaurant-wharf','river-layout','river-surface','visitor-routes','visitor-route-cache','water-world'];
+  'park-trees','park','restaurant-wharf','river-layout','river-surface','spatial-points','visitor-routes','visitor-route-cache','water-world'];
 export async function routeSourceHash() {
   const hash=createHash('sha256');
   for(const source of sources)hash.update(source).update(await readFile(resolve('src',`${source}.ts`)));

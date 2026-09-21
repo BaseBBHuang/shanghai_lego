@@ -38,7 +38,12 @@ does not snap the figure down from a bridge to the base.
 Navigation is a lightweight static approximation: ordinary meshes use raycasts,
 instanced pieces use their oriented bounds, and animated rides are excluded. It
 is not a physics simulation or an attraction boarding system. Rebuild the index
-if the park's static layout changes. Water is currently treated as a model surface.
+if the park's static layout changes. Named water, planted ground and rail beds
+are not player footholds. A higher bridge or coplanar path wins over the surface
+below it; ground-level fallback cannot override a real water surface. Use
+`mesh.userData.walkable` to explicitly override name-based classification.
+Colored pedestrian paving remains walkable. Stair test routes start on the
+lowest actual steps, clear of the lake and planted verge.
 
 The player is separate from the static park and is registered as animated before
 transform freezing and shadow-cache setup. Its joints inherit the dynamic root,

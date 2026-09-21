@@ -13,7 +13,10 @@
     "test:loading": "node tests/loading.browser.mjs",
     "test:visitors": "node tests/visitors.browser.mjs",
     "test:mobile-loading": "node tests/mobile-loading.browser.mjs",
-    "prepare:visitors": "node scripts/bake-visitor-routes.mjs"
+    "prepare:visitors": "node scripts/bake-visitor-routes.mjs",
+    "test:map": "node tests/map-dialog.browser.mjs",
+    "prepare:fonts": "python3 scripts/prepare-fonts.py",
+    "test:production-loading": "node tests/production-loading.browser.mjs"
   },
   "dependencies": {
     "lucide": "^0.468.0",

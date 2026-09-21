@@ -4,7 +4,7 @@ import { finishWork } from './loading-work.ts';
 
 export type WalkSurface = { heightAt(x: number, z: number, feet: number): number | null };
 type Bounds = { minX: number; maxX: number; minZ: number; maxZ: number };
-type Collider = { bounds: THREE.Box3; mesh?: THREE.Mesh; inverse?: THREE.Matrix4; matrix: THREE.Matrix4; box: THREE.Box3; paving: boolean };
+type Collider = { bounds: THREE.Box3; mesh?: THREE.Mesh; inverse?: THREE.Matrix4; matrix: THREE.Matrix4; box: THREE.Box3; paving: boolean; forbidden: boolean };
 // Decorative platform lips can span two of the model's .59-unit stair risers.
 const STEP_HEIGHT=1.2, MAX_DROP=1.2, BODY_HEIGHT=1.8, RADIUS=.18, SKIN=.08;
 const FOOTPRINT=[[0,0],[-RADIUS,0],[RADIUS,0],[0,-RADIUS],[0,RADIUS],[-RADIUS,-RADIUS],[-RADIUS,RADIUS],[RADIUS,-RADIUS],[RADIUS,RADIUS],[-RADIUS/2,0],[RADIUS/2,0],[0,-RADIUS/2],[0,RADIUS/2]];
@@ -18,6 +18,12 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
   const local = new THREE.Matrix4(), world = new THREE.Matrix4();
   const material = new THREE.MeshBasicMaterial({side: THREE.DoubleSide});
   const surfaceColor = new THREE.Color();
+  function isForbidden(object: THREE.Mesh) {
+    if (object.userData.walkable !== undefined) return object.userData.walkable === false;
+    const name = object.name.toLowerCase();
+    if (/bridge|walkway|promenade|forecourt|apron|pavement|road|street|path|plaza|terrace|paving|deck|stairs|step|ramp|platform|coping/.test(name)) return false;
+    return /water|river|lake|lagoon|moat|swimming|pool|basin|grass|lawn|planting|landscaped|woodland|trackbed|rail/.test(name);
+  }
   function isPaving(object: THREE.Mesh, instance?: number) {
     if (object.userData.walkable !== undefined) return object.userData.walkable === true;
     const name = object.name.toLowerCase();
@@ -57,7 +63,7 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
       const mesh=new THREE.Mesh(collision,material);mesh.matrixWorld.copy(matrix);mesh.matrixAutoUpdate=false;return mesh;
     };
     if(count<768||Math.max(b.max.x-b.min.x,b.max.z-b.min.z)<=cellSize*2) {
-      add({bounds:b,box,matrix,paving:isPaving(object),mesh:proxy(geometry),inverse:geometry.type==='BoxGeometry'?matrix.clone().invert():undefined});
+      add({bounds:b,box,matrix,paving:isPaving(object),forbidden:isForbidden(object),mesh:proxy(geometry),inverse:geometry.type==='BoxGeometry'?matrix.clone().invert():undefined});
       return;
     }
     // Long paths can contain thousands of triangles. Index their triangles once
@@ -86,7 +92,7 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
       bounds.min.x=Math.max(bounds.min.x,x*cellSize);bounds.max.x=Math.min(bounds.max.x,(x+1)*cellSize);
       bounds.min.z=Math.max(bounds.min.z,z*cellSize);bounds.max.z=Math.min(bounds.max.z,(z+1)*cellSize);
       if(!cells.has(key))cells.set(key,[]);
-      cells.get(key)!.push({bounds,box,matrix,paving:isPaving(object),mesh:proxy(part)});
+      cells.get(key)!.push({bounds,box,matrix,paving:isPaving(object),forbidden:isForbidden(object),mesh:proxy(part)});
     }
   }
   root.updateMatrixWorld(true);
@@ -105,7 +111,7 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
             object.getMatrixAt(i,local);world.multiplyMatrices(object.matrixWorld,local);
             const b=box.clone().applyMatrix4(world);
             if(b.max.y<-.1)continue;
-            add({bounds:b,box,matrix:world.clone(),inverse:world.clone().invert(),paving:isPaving(object,i)});
+            add({bounds:b,box,matrix:world.clone(),inverse:world.clone().invert(),paving:isPaving(object,i),forbidden:isForbidden(object)});
           }
         } else {
           yield* addMesh(object,box);
@@ -138,10 +144,10 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
   }
   function groundAt(x:number,z:number,feet:number,pedestrian=false) {
     // Ground level remains the fallback near the base, never below a high bridge.
-    let height=!pedestrian&&feet<=MAX_DROP?0:-Infinity, paving=false;
+    let height=-Infinity, paving=false, forbidden=false;
     function support(y:number,collider:Collider) {
-      if(y<=feet+STEP_HEIGHT+.001&&y>=feet-MAX_DROP&&y>height+.001){height=y;paving=collider.paving;}
-      else if(Math.abs(y-height)<=.001)paving ||= collider.paving;
+      if(y<=feet+STEP_HEIGHT+.001&&y>=feet-MAX_DROP&&y>height+.001){height=y;paving=collider.paving;forbidden=collider.forbidden;}
+      else if(Math.abs(y-height)<=.001){paving ||= collider.paving;forbidden &&= collider.forbidden;}
     }
     origin.set(x,feet+STEP_HEIGHT+.001,z);raycaster.set(origin,down);raycaster.far=STEP_HEIGHT+MAX_DROP+.002;
     for(const collider of nearby) {
@@ -174,7 +180,8 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
         }
       }
     }
-    return pedestrian&&!paving?-Infinity:height;
+    if (!Number.isFinite(height)) return !pedestrian && feet <= MAX_DROP ? 0 : -Infinity;
+    return (pedestrian ? !paving : forbidden) ? -Infinity : height;
   }
   function hasClearance(x:number,z:number,height:number) {
     body.min.set(x-RADIUS,height+SKIN,z-RADIUS);body.max.set(x+RADIUS,height+BODY_HEIGHT,z+RADIUS);

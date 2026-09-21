@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap');
+@import './fonts.css';
 
 :root {
   font-family: 'Manrope', 'Noto Sans SC', sans-serif;
@@ -64,6 +64,12 @@ h1 { max-width: 360px; margin: 0; font-size: clamp(31px, 3.4vw, 48px); line-heig
 .map-modal { position: absolute; inset: 0; z-index: 10; padding: 8vh 7vw; display: grid; place-items: center; background: rgba(19,29,22,.5); backdrop-filter: blur(8px); opacity: 0; visibility: hidden; transition: .25s; }.map-modal.show { opacity: 1; visibility: visible; }.map-card { position: relative; max-width: min(850px, 100%); max-height: 82vh; background: #fff; box-shadow: 0 20px 70px rgba(0,0,0,.3); }.map-card img { display: block; max-width: 100%; max-height: 82vh; }.map-card .round-button { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.94); }
 
 button:focus-visible { outline: 3px solid #0063bd; outline-offset: 4px; }
+.map-card img:not([src]) { display:none; }
+.map-modal { transition:opacity .25s, visibility 0s .25s; }
+.map-modal.show { transition-delay:0s; }
+.map-card .round-button { transition:background .2s ease, transform .2s ease; }
+.map-status:not([hidden]) { min-width:240px; padding:65px 25px; text-align:center; color:#596354; }
+#mapRetry:not([hidden]) { display:block; margin:0 auto 24px; border:0; border-radius:8px; background:#ffd646; padding:10px 16px; cursor:pointer; }
 .coast-locate { display: none; }
 .coast-view .topbar,.coast-view .panel,.coast-view .hint { display:none; }
 .coast-view .view-switch { top:24px; right:4.2%; }

@@ -184,3 +184,59 @@ test('frozen static children still follow nested animated assemblies', () => {
   const position = passenger.getWorldPosition(new THREE.Vector3());
   assert.ok(position.distanceTo(new THREE.Vector3(3, 11, -1)) < 1e-10);
 });
+
+test('cell views share instance storage with the complete map',()=>{
+  const root=new THREE.Group(),source=landscape();root.add(source);
+  partitionStaticInstances(root);
+  for(const chunk of root.children) {
+    assert.equal(chunk.instanceMatrix.array.buffer,source.instanceMatrix.array.buffer);
+    assert.equal(chunk.instanceColor.array.buffer,source.instanceColor.array.buffer);
+  }
+  assert.equal(root.children.slice(1).reduce((n,c)=>n+c.count,0),source.count);
+});
+
+test('wide flat batches reduce distant detail using their actual front boundary',()=>{
+  const root=new THREE.Group(),full=new THREE.BoxGeometry(1000,1,1000),reduced=new THREE.BoxGeometry(1000,1,1000);
+  const mesh=new THREE.InstancedMesh(full,new THREE.MeshBasicMaterial(),1);root.add(mesh);registerGeometryDetail(mesh,reduced,.01);
+  root.updateMatrixWorld(true);
+  const detail=createGeometryDetail(root),camera=new THREE.PerspectiveCamera(42,1,.1,3000);
+  camera.position.set(0,600,0);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  detail.update(camera,1688);assert.equal(mesh.geometry,reduced);
+  camera.position.set(0,30,0);camera.updateMatrixWorld();detail.update(camera,1688);assert.equal(mesh.geometry,full);
+});
+
+test('static merging preserves nested transforms, mirrored winding and animated assemblies',()=>{
+  const root=new THREE.Group(),ride=new THREE.Group();root.add(ride);markAnimated(ride);
+  for(const assembly of [root,ride])for(const x of [0,5,70,75]) {
+    const group=new THREE.Group();group.position.set(x,2,1);group.rotation.y=.4;group.scale.set(x===5?-1:1,1.4,.8);assembly.add(group);
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(2,3,4),new THREE.MeshStandardMaterial({color:x%2?'#0063bd':'#ffd500'}));
+    mesh.rotation.z=.2;group.add(mesh);
+  }
+  function sample() {
+    root.updateMatrixWorld(true);const vertices=[],winding=[];
+    root.traverseVisible(mesh=>{
+      if(!mesh.isMesh)return;
+      const g=mesh.geometry,normal=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld),p=new THREE.Vector3(),n=new THREE.Vector3(),triangle=[];
+      for(let i=0;i<g.index.count;i++) {
+        const v=g.index.getX(i),c=g.getAttribute('color');p.fromBufferAttribute(g.attributes.position,v).applyMatrix4(mesh.matrixWorld);n.fromBufferAttribute(g.attributes.normal,v).applyNormalMatrix(normal);
+        const color=c?[c.getX(v)*mesh.material.color.r,c.getY(v)*mesh.material.color.g,c.getZ(v)*mesh.material.color.b]:mesh.material.color.toArray();
+        vertices.push([...p.toArray(),...n.toArray(),...color]);triangle.push(p.clone());
+        if(triangle.length===3) {
+          winding.push(Math.sign(triangle[1].clone().sub(triangle[0]).cross(triangle[2].clone().sub(triangle[0])).dot(n)*Math.sign(mesh.matrixWorld.determinant())));triangle.length=0;
+        }
+      }
+    });return {vertices:vertices.sort(),winding:winding.sort()};
+  }
+  const before=sample();batchStaticMeshes(root);const after=sample();
+  assert.deepEqual(after.winding,before.winding);assert.equal(after.vertices.length,before.vertices.length);
+  const remaining=after.vertices.slice();
+  for(const vertex of before.vertices) {
+    const index=remaining.findIndex(candidate=>candidate.every((value,i)=>Math.abs(value-vertex[i])<1e-5));
+    assert.notEqual(index,-1,'Baked Float32 vertex/normal/color must match within 0.00001 units');remaining.splice(index,1);
+  }
+  const meshes=[];root.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  assert.equal(meshes.length,4);assert.equal(new Set(meshes.map(m=>m.material)).size,1);
+  assert.equal(ride.children.filter(o=>o.isMesh).length,2);
+  const beforeMove=new THREE.Box3().setFromObject(ride);ride.position.y=10;root.updateMatrixWorld(true);
+  assert.ok(Math.abs(new THREE.Box3().setFromObject(ride).min.y-beforeMove.min.y-10)<1e-6);
+});

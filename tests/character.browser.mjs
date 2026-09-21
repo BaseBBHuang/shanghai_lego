@@ -8,7 +8,7 @@ async function open(options) {
   const page=await browser.newPage(options);page.on('pageerror',e=>errors.push(e.stack));
   await page.route('**/src/main.ts*',async route=>{
     const response=await route.fetch();
-    await route.fulfill({response,body:await response.text()+'\nrenderer.setAnimationLoop(null);window.__playerQA={renderer,player,camera,characterCamera,characterOrbit,characterInput,characterMotion,walkSurface,updateCharacter,renderScene,respawnPlayer,park};'});
+    await route.fulfill({response,body:await response.text()+'\nrenderer.setAnimationLoop(null);renderer.setAnimationLoop=()=>{};window.__playerQA={renderer,player,camera,characterCamera,characterOrbit,characterInput,characterMotion,walkSurface,updateCharacter,renderScene,respawnPlayer,park};'});
   });
   await page.goto(`${url}/?view=coast`);await page.waitForFunction(()=>window.__playerQA);
   await page.getByRole('button',{name:'控制乐高小人',exact:true}).click();
@@ -89,14 +89,16 @@ try {
   await desktop.mouse.move(700,450);await desktop.mouse.wheel(0,180);await frames(desktop,120);
   assert.ok(await desktop.evaluate(()=>window.__playerQA.camera.position.distanceTo(window.__playerQA.characterOrbit.target))>beforeZoom+.2,'Manual wheel zoom still works');
   // These model paths include tilted bridge beams, tiny seams, ordinary stairs
-  // and a decorative podium lip covering two of the carousel's stair risers.
+  // Routes start on the lowest steps, clear of the water and planted verges.
+  // Also checks a decorative podium lip covering two of the carousel's stair risers.
+  assert.equal(await desktop.evaluate(()=>window.__playerQA.walkSurface.heightAt(0,-61,.8)),null,'The lake cannot support the player');
   const routes=await desktop.evaluate(()=>{
     const q=window.__playerQA,results=[];
     const routes=[
       {name:'left lake bridge',start:[-40,-52.5],end:[-13,-74],feet:1.05,peak:4.9},
       {name:'right lake bridge',start:[40,-52.5],end:[13,-74],feet:1.05,peak:4.9},
-      {name:'lakefront stairs',start:[0,-68.5],end:[0,-73],feet:.9,peak:1.9},
-      {name:'carousel stairs beside tree',start:[24,-3.5],end:[24,-8.5],feet:.9,peak:4.8},
+      {name:'lakefront stairs',start:[0,-69.9],end:[0,-73],feet:1,peak:1.9},
+      {name:'carousel stairs beside tree',start:[24,-4.5],end:[24,-8.5],feet:1.3,peak:4.8},
       {name:'north island bridge',start:[29,-174],end:[35,-222],feet:1.17,peak:4.3},
     ];
     for(const route of routes)for(const running of [false,true]) {

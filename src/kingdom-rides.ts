@@ -1,3 +1,4 @@
+import { finishWork } from './loading-work';
 import { markAnimated } from './scene-performance';
 import { placeFeature,fromReference,KINGDOM_PLACEMENTS } from './kingdom-layout';
 import * as THREE from 'three';
@@ -29,8 +30,14 @@ export function addCoaster(a:KingdomAssembly,name:string,points:THREE.Vector3[],
   return (time:number)=>cars.forEach((car,i)=>{const u=((time*speed-i*(small?.026:.009))%1+1)%1,p=track.getPointAt(u),t=track.getTangentAt(u),s=sideAt(u),up=V().crossVectors(t,s).normalize();car.position.copy(p);car.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(s,up,t));});
 }
 
-export function createKingdomRides(){
-  const root=new THREE.Group();root.name='Kingdom rides and railways';const updates:((t:number)=>void)[]=[];
+export function createKingdomRides() { return finishWork(prepareKingdomRides()); }
+
+export function* prepareKingdomRides(){
+  yield 0;
+  const root=new THREE.Group();yield 0.11111111;
+  root.name='Kingdom rides and railways';yield 0.22222222;
+  const updates:((t:number)=>void)[]=[];
+  yield 0.33333333;
   {
     const a=kingdomAssembly('Little dragon attraction'),{root:ride,b,slab,tower,roof,sign}=a;placeFeature(ride,'little',true);root.add(ride);
   // The small family coaster forms a compact loop around a ruined tower.
@@ -44,6 +51,7 @@ export function createKingdomRides(){
   roof(sb,33,9,6.4,2.4,K.red);sb.finish();sign('小龙飞车',174,5.6,88.6,12,1.1,0,K.red);
   tower(174,98,2.4,9,false);addDragonFigure(b.at(174,10,98,Math.PI/2),.6,true);
   b.finish();}
+  yield 0.44444444;
   {
   const a=kingdomAssembly('Flying dragon attraction');root.add(a.root);
   // Trace the long lift and three intertwined bends against the overview footprint.
@@ -64,6 +72,7 @@ export function createKingdomRides(){
   for(const x of [-12,-4,4,12])for(const z of [-3.4,3.4])platform.box(x,6.72,z,.25,4.2,.25,K.brown);
   a.roof(platform,29,9,11,2.3,K.blue);a.b.finish();
   }
+  yield 0.55555556;
   {
   const a=kingdomAssembly('Climbing towers attraction'),{root:ride,b,slab,tower,person,sign}=a;placeFeature(ride,'towers',true);root.add(ride);
   // Three crenellated climbing towers have independently rising seats.
@@ -74,6 +83,7 @@ export function createKingdomRides(){
   }
   sign('勇登高塔',214,2.3,147,12,1.5);
   b.finish();}
+  yield 0.66666667;
   {
   const a=kingdomAssembly('Royal horse attraction'),{root:ride,b,slab,mesh,person}=a;root.add(ride);
   // Horse carts follow the kidney-shaped garden next to the timber arena.
@@ -86,6 +96,7 @@ export function createKingdomRides(){
     const horse=new THREE.Group();markAnimated(horse);horse.name=`Animated royal horse ${i}`;ride.add(horse);const q=new Bricks(horse);q.box(0,0,0,1.2,.5,2.2,i%2?K.blue:K.red);q.box(0,.6,.5,.55,.55,1.2,K.cream);q.box(0,.9,1,.55,.8,.55,K.brown);person(q,0,.65,0,K.gold);q.finish();updates.push(t=>{const u=(t*.000015+i*.2)%1,p=horseTrack.getPointAt(u);horse.position.copy(p);horse.rotation.y=Math.atan2(horseTrack.getTangentAt(u).x,horseTrack.getTangentAt(u).z);});
   }
   b.finish();}
+  yield 0.77777778;
   {
   const a=kingdomAssembly('Wizard flyers attraction'),{root:ride,b,person,sign}=a;placeFeature(ride,'wizard',true);root.add(ride);
   // Blue semicircular canopy surrounds the wizard's rotating wooden aircraft.
@@ -95,5 +106,6 @@ export function createKingdomRides(){
   for(let i=0;i<6;i++){const p=wb.at(0,0,0,i*Math.PI/3);p.beam(V(0,4.2,0),V(0,2.5,7),.3,.35,K.wood);p.box(0,2,7,1.4,.6,2.5,K.brown);p.box(0,2.5,6.7,3.6,.15,1,K.blue);person(p,0,2.65,7,K.gold);}
   wb.finish();markAnimated(spinner);updates.push(t=>spinner.rotation.y=t*.00015);sign('巫师飞行器',211,3.8,234,13,1.5);
   b.finish();}
+  yield 0.88888889;
   return {world:root,update:(t:number)=>updates.forEach(f=>f(t))};
 }

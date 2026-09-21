@@ -9,8 +9,9 @@ antialiasing, 4096px PCF shadows and animation timing are retained.
   bounds. This improves depth precision in bird's-eye views, preventing thin
   road, lawn and roof surfaces from fighting for the same depth value. It keeps
   a 50% safety margin and returns to the original 0.15 near plane inside the park.
-- Fixed pieces with compatible materials are batched in spatial cells, baking
-  their transforms and linear colors. Repeated brick shapes share one material
+- Fixed pieces with compatible materials are batched across buildings in spatial cells, baking
+  their nested transforms, mirrored winding and linear colors. Compatible fixed
+  batches share materials across cells. Repeated brick shapes share one material
   with instance colors across buildings. Moving assemblies remain independent.
 - Large static instance sets use 32-unit cells for partial camera visibility.
   When their complete bounds enter the frustum, they use a single original batch.
@@ -18,7 +19,9 @@ antialiasing, 4096px PCF shadows and animation timing are retained.
 - Identical vertices are indexed without changing positions, normals or UVs;
   only zero-area triangles are removed. Small distant curved parts may use fewer
   subdivisions when their conservative projected positional error is below 0.07
-  physical pixel. Full detail returns above 0.1 pixel. This hysteresis prevents
+  physical pixel. Depth uses the nearest transformed bounding-box corner, so
+  wide flat sets are not kept in full detail by an oversized sphere. Full detail
+  returns above 0.1 pixel. This hysteresis prevents
   repeated switching during small camera movements. Shadow baking uses full detail.
 - Static local transforms are computed once. Animated objects and descendants
   continue to update normally. The scene world matrices update once per frame.
@@ -27,7 +30,7 @@ antialiasing, 4096px PCF shadows and animation timing are retained.
   footprints, then draws moving casters with the normal Three.js depth test.
   The full map is rebuilt after invalidation or WebGL recovery. Only the cached
   sun target's clear is intercepted; other target clears remain native.
-- Background tabs stop rendering. WebGL context restoration rebuilds environment
+- Background tabs and open map dialogs stop rendering. WebGL context restoration rebuilds environment
   lighting and cached shadows.
 
 ## Extending the scene
@@ -44,13 +47,13 @@ park layout changes, rebuild spatial batches and camera bounds as well.
 
 The cache assumes the current single fixed directional light and PCF shadow
 format. It adds one RGBA8 texture, approximately 64 MiB at 4096×4096. Whole/cell
-representations also retain duplicate instance matrices and colors; geometry
-and materials remain shared. Neither technique depends on a WebGL extension.
+representations share CPU matrix/color storage through typed-array views; their
+GPU uploads remain separate. Geometry and materials remain shared. Neither technique depends on a WebGL extension.
 
 ## Validation
 
 `npm test` uses Node's built-in test runner with TypeScript stripping (Node 22.6+
-or 24). Ten tests cover transforms/colors, complete culling bounds, switching
+or 24). Rendering tests cover transforms/colors, complete culling bounds, switching
 without lost/duplicated instances, moving assemblies, exact geometry indexing,
 depth precision, detail hysteresis and movement within frozen hierarchies.
 `npm run build` checks TypeScript and builds the production bundle.
@@ -90,3 +93,6 @@ include shadows. The baseline is the previous optimization, before this revision
 Submitted triangles fell from 9.81M to 7.09M at the entrance and from 22.10M to
 13.73M in overview. These are warm desktop measurements with a mobile viewport,
 not physical phone FPS, first-load timings or a guarantee of 60 FPS on every device.
+
+See [the latest optimization measurements](optimization-2026-09.md) for the
+September 21 follow-up, including startup work splitting and network changes.

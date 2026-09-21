@@ -26,6 +26,7 @@ import { createParkVisitors } from './park-visitors';
 import { createCharacterMotion } from './character-motion';
 import { createCharacterCamera } from './character-camera';
 import { createCharacterInput } from './character-input';
+import { createMapDialog } from './map-dialog';
 import { loadingStage, finishLoading } from './loading';
 import { runLoadingWork } from './loading-work';
 import visitorRoutes from './generated/visitor-routes.json';
@@ -66,7 +67,7 @@ app.innerHTML = `
       <button class="sprint-button" data-control="run" aria-label="按住加速跑步" aria-pressed="false"><i data-lucide="zap"></i><strong>跑步</strong><span>按住加速</span></button>
       <div class="character-help"><span class="keyboard-help"><kbd>W A S D</kbd> / 方向键移动 · <kbd>Shift</kbd> 跑步 · </span><span class="touch-help">方向键移动 · 按住跑步键加速 · </span>拖动画面环顾<span class="keyboard-help"> · <kbd>Esc</kbd> 返回全景</span></div>
     </section>
-    <div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="园区地图" aria-hidden="true"><div class="map-card"><img src="/park-reference.webp" alt="上海乐高乐园度假区参考地图" /><button class="round-button" id="closeMap" aria-label="关闭地图"><i data-lucide="x"></i></button></div></div>
+    <div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="园区地图" aria-hidden="true"><div class="map-card"><img data-src="/park-reference.webp" alt="上海乐高乐园度假区参考地图" decoding="async" /><div class="map-status" role="status" hidden></div><button id="mapRetry" hidden>重新加载地图</button><button class="round-button" id="closeMap" aria-label="关闭地图"><i data-lucide="x"></i></button></div></div>
   </main>`;
 createIcons({ icons: { Map, Orbit, PersonStanding, RotateCcw, Footprints, X, Navigation, Castle, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap } });
 
@@ -298,7 +299,7 @@ document.querySelector('#coastLocate')!.addEventListener('click',()=>setLandmark
 
 const characterHud=document.querySelector<HTMLElement>('#characterHud')!;
 const characterStatus=document.querySelector<HTMLElement>('#characterStatus')!;
-const mapModal = document.querySelector('#mapModal')!;
+const mapModal = document.querySelector<HTMLElement>('#mapModal')!;
 const characterInput=createCharacterInput(characterHud,()=>characterMode&&!mapModal.classList.contains('show')&&!document.hidden);
 const previousView={position:new THREE.Vector3(),target:new THREE.Vector3()};
 const previousPlayerPosition=new THREE.Vector3();
@@ -351,13 +352,12 @@ document.querySelector('#tourBtn')!.addEventListener('click', activateCharacter)
 document.querySelector('#resetBtn')!.addEventListener('click', () => activateOverview(true));
 document.querySelector('#respawnBtn')!.addEventListener('click', respawnPlayer);
 function toggleMap(open: boolean) {
-  characterInput.clear();orbit.enabled=!open&&!characterMode;characterOrbit.enabled=!open&&characterMode;
-  mapModal.classList.toggle('show', open); mapModal.setAttribute('aria-hidden', String(!open));
-  document.querySelector<HTMLButtonElement>(open ? '#closeMap' : '#mapBtn')!.focus();
+  mapDialog.setOpen(open);
 }
-document.querySelector('#mapBtn')!.addEventListener('click', () => toggleMap(true));
-document.querySelector('#closeMap')!.addEventListener('click', () => toggleMap(false));
-mapModal.addEventListener('click', event => { if (event.target === mapModal) toggleMap(false); });
+const mapDialog=createMapDialog(mapModal,document.querySelector<HTMLButtonElement>('#mapBtn')!,open=>{
+  characterInput.clear();orbit.enabled=!open&&!characterMode;characterOrbit.enabled=!open&&characterMode;
+  syncAnimationLoop();
+});
 addEventListener('keydown', event => {
   if(event.code==='Escape') {
     if(mapModal.classList.contains('show'))toggleMap(false);
@@ -420,9 +420,12 @@ await loadingStage(92,'正在点亮乐园的光影',3);
 await renderer.compileAsync(scene,camera);
 renderScene();
 clock.getDelta();
-renderer.setAnimationLoop(document.hidden?null:animate);
-document.addEventListener('visibilitychange', () => {
+function syncAnimationLoop() {
   clock.getDelta();
-  renderer.setAnimationLoop(document.hidden ? null : animate);
-});
+  renderer.setAnimationLoop(document.hidden || mapModal.classList.contains('show') || renderer.getContext().isContextLost() ? null : animate);
+}
+syncAnimationLoop();
+document.addEventListener('visibilitychange', syncAnimationLoop);
+renderer.domElement.addEventListener('webglcontextlost', syncAnimationLoop);
+renderer.domElement.addEventListener('webglcontextrestored', syncAnimationLoop);
 await finishLoading();

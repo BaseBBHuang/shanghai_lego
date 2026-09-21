@@ -85,3 +85,25 @@ test('large mesh paths preserve heights, holes and camera obstruction across spa
   const distance=surface.cameraDistance(new THREE.Vector3(0,1,5),new THREE.Vector3(0,7,5));
   assert.ok(Math.abs(distance-1.65)<1e-6);
 });
+
+for(const instanced of [true,false])test(`water and planted ground block shortcuts but bridges and paths remain open (${instanced})`,()=>{
+  const park=new THREE.Group();
+  box(park,0,-.1,0,24,.2,24,instanced).name='lake water';
+  box(park,0,.35,0,2,.2,20,instanced).name='pedestrian bridge';
+  box(park,7,.15,0,6,.3,20,instanced).name='planted lawn';
+  box(park,7,.15,0,2,.3,20,instanced).name='garden path';
+  const surface=createParkNavigation(park,bounds);
+  assert.equal(surface.heightAt(-5,0,0),null,'Water at ground level must not use fallback ground');
+  assert.equal(surface.heightAt(5,0,.3),null,'Lawn is not a pedestrian shortcut');
+  assert.ok(Math.abs(surface.heightAt(0,0,.45)-.45)<1e-6,'Bridge remains walkable above water');
+  assert.ok(Math.abs(surface.heightAt(7,0,.3)-.3)<1e-6,'Path wins over coplanar lawn');
+});
+
+test('explicit walkability overrides surface names without banning colored paths',()=>{
+  const park=new THREE.Group();
+  const allowed=box(park,-6,.1,0,3,.2,3);allowed.name='water deck';allowed.userData.walkable=true;
+  const blocked=box(park,0,.1,0,3,.2,3);blocked.name='pedestrian path';blocked.userData.walkable=false;
+  const blue=box(park,6,.1,0,3,.2,3,false);blue.material=new THREE.MeshBasicMaterial({color:'#0099ff'});
+  const surface=createParkNavigation(park,bounds);
+  assert.ok(surface.heightAt(-6,0,.2)>0);assert.equal(surface.heightAt(0,0,.2),null);assert.ok(surface.heightAt(6,0,.2)>0);
+});
