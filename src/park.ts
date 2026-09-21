@@ -19,13 +19,14 @@ export { PARK_BOUNDS, PARK_OUTLINE } from './park-base';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Park = { world: THREE.Group; update: (time: number) => void };
 
-export function createPark(): Park {
+export async function createPark(reportProgress:(fraction:number)=>Promise<void>): Promise<Park> {
   const world = new THREE.Group();
   world.name = 'Lego amusement park';
   const bricks = new Bricks(world);
   const updates: ((time: number) => void)[] = [];
 
   world.add(createParkBase());
+  await reportProgress(.05);
 
   // Tile the paths on the stud grid, with smooth walking surfaces and crisp seams.
   const paving = new Set<string>();
@@ -60,15 +61,25 @@ export function createPark(): Park {
 
   world.add(createEntrance());
   world.add(createBrickStreet());
+  await reportProgress(.16);
   const outer = createMonkieKid();
+  await reportProgress(.25);
   const ninjago = createNinjago();
+  await reportProgress(.34);
   const kingdom = createKingdom();
+  await reportProgress(.43);
   const plaza = createBackPlaza();
+  await reportProgress(.52);
   const creative = createCreativeWorld();
+  await reportProgress(.61);
   const lakefront = createLakefront();
+  await reportProgress(.70);
   const restaurantWharf = createRestaurantWharf();
+  await reportProgress(.79);
   const city = createLegoCity();
+  await reportProgress(.88);
   const waterWorld = createWaterWorld();
+  await reportProgress(.96);
   world.add(city.world, outer.world, ninjago.world, kingdom.world, plaza.world, creative.world, lakefront.world, restaurantWharf.world, waterWorld.world);
   updates.push(city.update, outer.update, ninjago.update, kingdom.update, plaza.update, creative.update, lakefront.update, restaurantWharf.update, waterWorld.update);
 
@@ -139,5 +150,6 @@ export function createPark(): Park {
   bricks.at(42, .25, 57, .2).brick(0, 0, 0, 4, 2, C.red);
   bricks.at(-59, .25, 56, -.3).brick(0, 0, 0, 4, 2, C.yellow);
   bricks.finish();
+  await reportProgress(1);
   return { world, update: (time: number) => updates.forEach(update => update(time)) };
 }

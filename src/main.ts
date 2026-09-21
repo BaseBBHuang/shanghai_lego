@@ -24,8 +24,10 @@ import { createMinifigure } from './minifigure';
 import { createParkNavigation } from './park-navigation';
 import { createCharacterMotion } from './character-motion';
 import { createCharacterInput } from './character-input';
+import { loadingStage, finishLoading } from './loading';
 import './style.css';
 
+await loadingStage(12,'准备缤纷的积木底板',0);
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -102,13 +104,17 @@ sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun, sun.target);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: '#d9e8ef', roughness: .9 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -2.65; floor.receiveShadow = true; scene.add(floor);
-const park = createPark(); scene.add(park.world);
+await loadingStage(20,'正在拼搭乐园建筑',1);
+const park = await createPark(fraction=>loadingStage(20+fraction*44,'正在拼搭乐园建筑',1)); scene.add(park.world);
+await loadingStage(66,'铺好道路，连接每一处惊喜',2);
 const walkSurface = createParkNavigation(park.world, PARK_BOUNDS);
 const player = createMinifigure(); scene.add(player.root);
 const characterMotion = createCharacterMotion(player.root, walkSurface);
 const parkBounds = new THREE.Box3().setFromObject(park.world).expandByScalar(16);
+await loadingStage(76,'让每块积木各就各位',2);
 batchStaticMeshes(park.world);
 batchInstances(park.world);
+await loadingStage(86,'为你的旅程做好准备',2);
 const instanceBatches = partitionStaticInstances(park.world);
 freezeStaticTransforms(scene);
 scene.matrixWorldAutoUpdate = false;
@@ -393,12 +399,7 @@ function animate(time = 0) {
   }
   renderScene();
 }
-renderer.setAnimationLoop(animate);
-document.addEventListener('visibilitychange', () => {
-  clock.getDelta();
-  renderer.setAnimationLoop(document.hidden ? null : animate);
-});
-addEventListener('resize', () => {
+function resizeScene() {
   characterInput.clear();
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
   characterCamera.aspect=camera.aspect;characterCamera.updateProjectionMatrix();
@@ -408,5 +409,17 @@ addEventListener('resize', () => {
     orbit.target.copy(landmarks[activeLandmark].lookAt);
     orbit.update();
   }
-});
+}
+addEventListener('resize', resizeScene);
 setLandmark(initialLandmark);
+resizeScene();
+await loadingStage(92,'正在点亮乐园的光影',3);
+await renderer.compileAsync(scene,camera);
+renderScene();
+clock.getDelta();
+renderer.setAnimationLoop(document.hidden?null:animate);
+document.addEventListener('visibilitychange', () => {
+  clock.getDelta();
+  renderer.setAnimationLoop(document.hidden ? null : animate);
+});
+await finishLoading();
