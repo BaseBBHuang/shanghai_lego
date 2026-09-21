@@ -11,7 +11,7 @@ for (const reference of [false, true]) {
   page.on('pageerror', error => errors.push(error.stack));
   await page.route('**/src/main.ts*', async route => {
     const response = await route.fetch();
-    await route.fulfill({response, body: await response.text() + '\nrenderer.setAnimationLoop(null); window.__qa={renderer,scene,camera,park,orbit,animate,shadowCache,geometryDetail,renderScene,setLandmark,landmarks};'});
+    await route.fulfill({response, body: await response.text() + '\nrenderer.setAnimationLoop(null); window.__qa={renderer,scene,camera,park,orbit,animate,shadowCache,geometryDetail,renderScene,setLandmark,landmarks,player,activateCharacter};'});
   });
   if (reference) await page.route('**/src/cached-shadows.ts*', async route => {
     const response = await route.fetch(), source = await response.text();
@@ -69,6 +69,16 @@ try {
     assert.ok(detailDiff.mean < .35 && detailDiff.large < .005, `${view}: detail changed visible appearance ${JSON.stringify(detailDiff)}`);
     console.log(JSON.stringify({view,shadows:'pass',detailDiff}));
   }
+
+  for(const page of pages)await page.evaluate(()=>window.__qa.activateCharacter());
+  for(const [x,z,yaw,visible] of [[-19.5,58,Math.PI,true],[-18,55,.8,true],[-22,54,2.4,true],[-19.5,58,0,false],[-19.5,58,0,true]]) {
+    for(const page of pages)await page.evaluate(({x,z,yaw,visible})=>{
+      const p=window.__qa.player;p.root.position.set(x,.67,z);p.root.rotation.y=yaw;p.root.visible=visible;p.pose(.2,true,1/60);
+    },{x,z,yaw,visible});
+    const diff=await difference(await frame(pages[1],12000),await frame(pages[0],12000));
+    assert.ok(diff.mean<.002&&diff.large<.00002,`Player leaves shadow residue ${JSON.stringify(diff)}`);
+  }
+  console.log(JSON.stringify({playerShadows:'pass'}));
 
   const page=pages[0];
   const audit=await page.evaluate(()=>{

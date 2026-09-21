@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:browser": "node tests/rendering.browser.mjs",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "test:character": "node tests/character.browser.mjs"
   },
   "dependencies": {
     "lucide": "^0.468.0",

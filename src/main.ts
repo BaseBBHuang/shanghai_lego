@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createIcons, Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } from 'lucide';
+import { createIcons, Map, Orbit, PersonStanding, RotateCcw, Footprints, X, Search, Navigation, Castle, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap } from 'lucide';
 import { createPark, PARK_BOUNDS, PARK_OUTLINE } from './park';
 import { ENTRANCE_LAYOUT, heartlakePoint, monkiePoint } from './layout';
 import { BACK_PLAZA } from './back-plaza';
@@ -21,6 +20,10 @@ import { updateCameraDepth } from './camera-depth';
 import { batchStaticMeshes } from './static-meshes';
 import { createGeometryDetail } from './geometry-detail';
 import { batchInstances } from './instance-batches';
+import { createMinifigure } from './minifigure';
+import { createParkNavigation } from './park-navigation';
+import { createCharacterMotion } from './character-motion';
+import { createCharacterInput } from './character-input';
 import './style.css';
 
 type Landmark = { id: string; name: string; text: string; position: THREE.Vector3 | (() => THREE.Vector3); lookAt: THREE.Vector3 };
@@ -42,15 +45,26 @@ app.innerHTML = `
       <p class="intro-text">从彩色砖块到欢笑的小人，每一处惊喜都由积木搭建。走进乐高乐园，开启你的想象之旅。</p>
       <div class="brick-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </section>
-    <nav class="view-switch" aria-label="查看模式"><button class="mode active" data-mode="overview" aria-pressed="true" aria-label="全景预览"><i data-lucide="orbit"></i><span>全景预览</span></button><button class="mode" data-mode="walk" aria-pressed="false" aria-label="自由视角"><i data-lucide="move-3d"></i><span>自由视角</span></button></nav>
+    <nav class="view-switch" aria-label="查看模式"><button class="mode active" data-mode="overview" aria-pressed="true" aria-label="全景预览"><i data-lucide="orbit"></i><span>全景预览</span></button><button class="mode" data-mode="character" aria-pressed="false" aria-label="控制乐高小人"><i data-lucide="person-standing"></i><span>乐高小人</span></button></nav>
     <section class="panel" id="placePanel"><div class="panel-top"><div><p class="panel-label">NOW EXPLORING</p><p class="place-name">乐高乐园</p></div><span class="place-number">01</span></div><p class="place-desc"></p><div class="meter"><div class="track"><i></i></div><span></span></div></section>
     <div class="places" id="places" aria-label="园区地标"></div>
     <div class="hint" id="hint"><i class="mouse"></i>左键旋转 · 右键平移 · 滚轮缩放</div>
-    <div class="controls"><button class="control" id="resetBtn" aria-label="重置镜头"><i data-lucide="rotate-ccw"></i><span>重置视角</span></button><button class="control primary" id="tourBtn"><i data-lucide="footprints"></i><span>自由探索</span></button></div>
-    <div class="exit-guide" id="exitGuide">W A S D / 方向键移动 · Q / E 升降 · Shift 加速 · 鼠标环顾 · ESC 释放鼠标</div>
+    <div class="controls"><button class="control" id="resetBtn" aria-label="重置镜头"><i data-lucide="rotate-ccw"></i><span>重置视角</span></button><button class="control primary" id="tourBtn" aria-label="控制乐高小人游园"><i data-lucide="footprints"></i><span>小人游园</span></button></div>
+    <section class="character-hud" id="characterHud" aria-label="小人游园控制" hidden>
+      <div class="character-card"><div><span id="characterStatus">准备出发</span></div><button id="respawnBtn" title="回到大门" aria-label="让小人回到大门"><i data-lucide="rotate-ccw"></i><span>回到大门</span></button></div>
+      <div class="direction-pad" role="group" aria-label="移动方向">
+        <button data-control="up" aria-label="向前走" aria-pressed="false"><i data-lucide="arrow-up"></i></button>
+        <button data-control="left" aria-label="向左走" aria-pressed="false"><i data-lucide="arrow-left"></i></button>
+        <span class="pad-center" aria-hidden="true"><i data-lucide="footprints"></i></span>
+        <button data-control="right" aria-label="向右走" aria-pressed="false"><i data-lucide="arrow-right"></i></button>
+        <button data-control="down" aria-label="向后走" aria-pressed="false"><i data-lucide="arrow-down"></i></button>
+      </div>
+      <button class="sprint-button" data-control="run" aria-label="按住加速跑步" aria-pressed="false"><i data-lucide="zap"></i><strong>跑步</strong><span>按住加速</span></button>
+      <div class="character-help"><span class="keyboard-help"><kbd>W A S D</kbd> / 方向键移动 · <kbd>Shift</kbd> 跑步 · </span><span class="touch-help">方向键移动 · 按住跑步键加速 · </span>拖动画面环顾<span class="keyboard-help"> · <kbd>Esc</kbd> 返回全景</span></div>
+    </section>
     <div class="map-modal" id="mapModal" role="dialog" aria-modal="true" aria-label="园区地图" aria-hidden="true"><div class="map-card"><img src="/park-reference.webp" alt="上海乐高乐园度假区参考地图" /><button class="round-button" id="closeMap" aria-label="关闭地图"><i data-lucide="x"></i></button></div></div>
   </main>`;
-createIcons({ icons: { Map, Orbit, Move3d, RotateCcw, Footprints, X, Search, Navigation, Castle } });
+createIcons({ icons: { Map, Orbit, PersonStanding, RotateCcw, Footprints, X, Search, Navigation, Castle, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Zap } });
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#d9e8ef');
@@ -91,6 +105,9 @@ scene.add(sun, sun.target);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: '#d9e8ef', roughness: .9 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -2.65; floor.receiveShadow = true; scene.add(floor);
 const park = createPark(); scene.add(park.world);
+const walkSurface = createParkNavigation(park.world, PARK_BOUNDS);
+const player = createMinifigure(); scene.add(player.root);
+const characterMotion = createCharacterMotion(player.root, walkSurface);
 const parkBounds = new THREE.Box3().setFromObject(park.world).expandByScalar(16);
 batchStaticMeshes(park.world);
 batchInstances(park.world);
@@ -105,11 +122,14 @@ orbit.enableDamping = true; orbit.dampingFactor = .065;
 orbit.enablePan = true; orbit.screenSpacePanning = true; orbit.zoomToCursor = true;
 orbit.minDistance = 3; orbit.maxDistance = 1800;
 orbit.maxPolarAngle = Math.PI * .495;
-const walker = new PointerLockControls(camera, renderer.domElement);
-walker.pointerSpeed = .75;
+const characterCamera=camera.clone();
+const characterOrbit=new OrbitControls(characterCamera,renderer.domElement);
+characterOrbit.enabled=false;characterOrbit.enablePan=false;characterOrbit.enableDamping=true;characterOrbit.dampingFactor=.065;
+characterOrbit.minDistance=5.5;characterOrbit.maxDistance=34;characterOrbit.minPolarAngle=.22;characterOrbit.maxPolarAngle=Math.PI*.42;
+characterOrbit.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;
 const clock = new THREE.Clock();
-const keys = new Set<string>();
-let firstPerson = false;
+let characterMode = false;
+let characterPlaced = false;
 let activeLandmark = 0;
 let targetView: { pos: THREE.Vector3; at: THREE.Vector3 } | null = null;
 const overviewTarget = V((PARK_BOUNDS.minX + PARK_BOUNDS.maxX) / 2, 3, (PARK_BOUNDS.minZ + PARK_BOUNDS.maxZ) / 2);
@@ -231,7 +251,7 @@ landmarks.slice(1).forEach((landmark, index) => {
 function setLandmark(index: number) {
   activeLandmark = index;
   const referenceView=['coast','station-square','station','junior-driving','flight','city-hall','heartlake-waterfront','heartlake-garden','motorboats','heartlake-shops','splash-village','splash-towers','blue-hall','monkie-kid','monkie-waterway','monkie-street','flower-fruit-mountain','monkie-hall','east-layout','ninjago','ninjago-entrances','ninjago-temple','ninjago-water','ninjago-jay','ninjago-play','ninjago-kai','little-dragon','kingdom','kingdom-castle','flying-dragon','royal-arena','climbing-towers','wizard-flyers','kingdom-street','royal-hall','duplo-express'].includes(landmarks[index].id);
-  document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !firstPerson);
+  document.querySelector('.experience')!.classList.toggle('coast-view', referenceView && !characterMode);
   const locateButton=document.querySelector<HTMLButtonElement>('#coastLocate')!;
   locateButton.title=`回到${landmarks[index].name}`;locateButton.setAttribute('aria-label',locateButton.title);
   document.querySelector('.experience')!.classList.remove('search-open');
@@ -239,7 +259,7 @@ function setLandmark(index: number) {
   document.querySelector<HTMLInputElement>('#coastQuery')!.value='';
   places.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(button=>button.hidden=false);
   const landmark = landmarks[index], no = String(index + 1).padStart(2, '0');
-  document.querySelector('#intro')!.classList.toggle('hidden', firstPerson || index !== 0);
+  document.querySelector('#intro')!.classList.toggle('hidden', characterMode || index !== 0);
   document.querySelector('.place-name')!.textContent = landmark.name;
   document.querySelector('.place-number')!.textContent = no;
   document.querySelector('.place-desc')!.textContent = landmark.text;
@@ -247,7 +267,7 @@ function setLandmark(index: number) {
   document.querySelector<HTMLElement>('.track i')!.style.width = `${(index + 1) / landmarks.length * 100}%`;
   document.querySelectorAll<HTMLButtonElement>('.place-chip').forEach(item => item.classList.toggle('active', Number(item.dataset.index) === index));
   places.querySelector('.place-chip.active')?.scrollIntoView({ block: 'nearest' });
-  if (!firstPerson) targetView = { pos: landmarkPosition(index), at: landmark.lookAt.clone() };
+  if (!characterMode) targetView = { pos: landmarkPosition(index), at: landmark.lookAt.clone() };
 }
 places.addEventListener('click', event => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.place-chip');
@@ -265,44 +285,62 @@ document.querySelector('#coastQuery')!.addEventListener('input',event=>{
 });
 document.querySelector('#coastLocate')!.addEventListener('click',()=>setLandmark(activeLandmark));
 
+const characterHud=document.querySelector<HTMLElement>('#characterHud')!;
+const characterStatus=document.querySelector<HTMLElement>('#characterStatus')!;
+const mapModal = document.querySelector('#mapModal')!;
+const characterInput=createCharacterInput(characterHud,()=>characterMode&&!mapModal.classList.contains('show')&&!document.hidden);
+const previousView={position:new THREE.Vector3(),target:new THREE.Vector3()};
+const previousPlayerPosition=new THREE.Vector3();
+const followOffset=new THREE.Vector3();
+let followDistance=Infinity;
+
 function updateModeUI() {
   document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => {
-    const active = button.dataset.mode === (firstPerson ? 'walk' : 'overview');
+    const active = button.dataset.mode === (characterMode ? 'character' : 'overview');
     button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
   });
-  document.querySelector('#intro')!.classList.toggle('hidden', firstPerson || activeLandmark !== 0);
-  document.querySelector<HTMLElement>('#exitGuide')!.style.display = firstPerson ? 'block' : 'none';
+  document.querySelector('.experience')!.classList.toggle('character-mode',characterMode);
+  document.querySelector('#intro')!.classList.toggle('hidden', characterMode || activeLandmark !== 0);
+  characterHud.hidden=!characterMode;
 }
 function activateOverview(reset = false) {
-  const viewDirection = new THREE.Vector3();
-  camera.getWorldDirection(viewDirection);
-  firstPerson = false; keys.clear(); walker.unlock(); orbit.enabled = true; updateModeUI();
-  document.querySelector('#hint')!.innerHTML = '<i class="mouse"></i>左键旋转 · 右键平移 · 滚轮缩放';
-  if (reset) setLandmark(0);
-  else {
-    targetView = null;
-    orbit.target.copy(camera.position).addScaledVector(viewDirection, 30);
+  if(characterMode) {
+    characterMode=false;player.root.visible=false;characterInput.clear();
+    characterOrbit.enabled=false;orbit.enabled=true;
+    camera.position.copy(previousView.position);orbit.target.copy(previousView.target);
     orbit.update();
-    document.querySelector('.experience')!.classList.remove('coast-view');
   }
+  updateModeUI();setLandmark(reset?0:activeLandmark);
 }
-function activateWalk() {
-  targetView = null; orbit.enabled = false;
-  firstPerson = true; updateModeUI();
-  setLandmark(activeLandmark);
-  document.querySelector('#hint')!.textContent = '点击画面进入自由视角';
-  walker.lock();
+function centerPlayerCamera() {
+  characterOrbit.enableDamping=false;characterOrbit.update();characterOrbit.enableDamping=true;
+  characterOrbit.target.copy(player.root.position).add(V(0,.85,0));
+  const fit=camera.aspect<.8?1.05:1;
+  characterCamera.position.copy(characterOrbit.target).add(V(0,8.5*fit,13*fit));
+  characterOrbit.update();followDistance=Infinity;updateFollowCamera();
 }
-document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => button.addEventListener('click', () => button.dataset.mode === 'walk' ? activateWalk() : activateOverview()));
-document.querySelector('#tourBtn')!.addEventListener('click', activateWalk);
+function respawnPlayer() {
+  characterInput.clear();
+  const x=ENTRANCE_LAYOUT.axisX,z=ENTRANCE_LAYOUT.gateZ+10;
+  player.root.position.set(x,walkSurface.heightAt(x,z,.67)??.67,z);
+  player.root.rotation.y=Math.PI;characterPlaced=true;centerPlayerCamera();
+}
+function activateCharacter() {
+  if(characterMode)return;
+  previousView.position.copy(camera.position);previousView.target.copy(orbit.target);
+  targetView=null;characterMode=true;player.root.visible=true;
+  orbit.enableDamping=false;orbit.update();orbit.enableDamping=true;
+  orbit.enabled=false;characterOrbit.enabled=true;
+  if(!characterPlaced)respawnPlayer();else centerPlayerCamera();
+  updateModeUI();setLandmark(activeLandmark);
+  document.querySelector<HTMLButtonElement>('[data-mode="character"]')!.focus({preventScroll:true});
+}
+document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => button.addEventListener('click', () => button.dataset.mode === 'character' ? activateCharacter() : activateOverview()));
+document.querySelector('#tourBtn')!.addEventListener('click', activateCharacter);
 document.querySelector('#resetBtn')!.addEventListener('click', () => activateOverview(true));
-walker.addEventListener('unlock', () => { keys.clear(); if (firstPerson) document.querySelector('#hint')!.textContent = '点击画面继续游览 · 或选择全景预览'; });
-walker.addEventListener('lock', () => { document.querySelector('#hint')!.textContent = 'W A S D 移动 · Q / E 升降 · Shift 加速'; });
-renderer.domElement.addEventListener('click', () => { if (firstPerson && !walker.isLocked) walker.lock(); });
-
-const mapModal = document.querySelector('#mapModal')!;
+document.querySelector('#respawnBtn')!.addEventListener('click', respawnPlayer);
 function toggleMap(open: boolean) {
-  if (open && walker.isLocked) walker.unlock();
+  characterInput.clear();orbit.enabled=!open&&!characterMode;characterOrbit.enabled=!open&&characterMode;
   mapModal.classList.toggle('show', open); mapModal.setAttribute('aria-hidden', String(!open));
   document.querySelector<HTMLButtonElement>(open ? '#closeMap' : '#mapBtn')!.focus();
 }
@@ -310,28 +348,29 @@ document.querySelector('#mapBtn')!.addEventListener('click', () => toggleMap(tru
 document.querySelector('#closeMap')!.addEventListener('click', () => toggleMap(false));
 mapModal.addEventListener('click', event => { if (event.target === mapModal) toggleMap(false); });
 addEventListener('keydown', event => {
-  if (firstPerson && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE'].includes(event.code)) event.preventDefault();
-  keys.add(event.code);
-  if (event.code === 'Escape' && mapModal.classList.contains('show')) toggleMap(false);
-  if(event.code==='Escape'){
+  if(event.code==='Escape') {
+    if(mapModal.classList.contains('show'))toggleMap(false);
+    else if(characterMode)activateOverview();
     document.querySelector('.experience')!.classList.remove('search-open');
     document.querySelector('#coastSearch')!.setAttribute('aria-expanded','false');
   }
 });
-addEventListener('keyup', event => keys.delete(event.code));
-addEventListener('blur', () => keys.clear());
-function updateWalk(delta: number) {
-  if (!walker.isLocked) return;
-  const forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
-  const right = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
-  const vertical = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
-  const moveSpeed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 56 : 16;
-  const speed = moveSpeed * delta / (Math.hypot(forward, right, vertical) || 1);
-  walker.moveForward(forward * speed); walker.moveRight(right * speed);
-  camera.position.y += vertical * speed;
-  camera.position.x = THREE.MathUtils.clamp(camera.position.x, PARK_BOUNDS.minX - 160, PARK_BOUNDS.maxX + 160);
-  camera.position.z = THREE.MathUtils.clamp(camera.position.z, PARK_BOUNDS.minZ - 160, PARK_BOUNDS.maxZ + 160);
-  camera.position.y = THREE.MathUtils.clamp(camera.position.y, 1.5, 500);
+function updateFollowCamera(delta=0) {
+  const distance=walkSurface.cameraDistance(characterOrbit.target,characterCamera.position);
+  followDistance=delta>0&&distance>followDistance?THREE.MathUtils.lerp(followDistance,distance,1-Math.exp(-6*delta)):distance;
+  camera.position.copy(characterCamera.position).sub(characterOrbit.target).setLength(followDistance).add(characterOrbit.target);
+  camera.quaternion.copy(characterCamera.quaternion);
+}
+function updateCharacter(delta:number) {
+  const input=characterInput.read();
+  previousPlayerPosition.copy(player.root.position);
+  const distance=characterMotion.update(input,characterCamera,delta);
+  player.pose(distance,input.running,delta);
+  followOffset.copy(player.root.position).sub(previousPlayerPosition);
+  characterCamera.position.add(followOffset);characterOrbit.target.add(followOffset);
+  characterOrbit.update();updateFollowCamera(delta);
+  const status=distance>.0001?(input.running?'跑步中':'散步中'):input.forward||input.x?'换个方向试试':'拖动环顾';
+  if(characterStatus.textContent!==status)characterStatus.textContent=status;
 }
 const drawingSize = new THREE.Vector2();
 function renderScene() {
@@ -346,7 +385,7 @@ function animate(time = 0) {
   const elapsed = clock.getDelta();
   const delta = Math.min(elapsed, .05);
   park.update(time);
-  if (firstPerson) updateWalk(delta);
+  if (characterMode) updateCharacter(delta);
   else {
     if (targetView) {
       const alpha = 1 - Math.exp(-4 * Math.min(elapsed, .25));
@@ -363,8 +402,10 @@ document.addEventListener('visibilitychange', () => {
   renderer.setAnimationLoop(document.hidden ? null : animate);
 });
 addEventListener('resize', () => {
+  characterInput.clear();
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
-  if (!firstPerson && typeof landmarks[activeLandmark].position === 'function') {
+  characterCamera.aspect=camera.aspect;characterCamera.updateProjectionMatrix();
+  if (!characterMode && typeof landmarks[activeLandmark].position === 'function') {
     targetView = null;
     camera.position.copy(landmarkPosition(activeLandmark));
     orbit.target.copy(landmarks[activeLandmark].lookAt);
