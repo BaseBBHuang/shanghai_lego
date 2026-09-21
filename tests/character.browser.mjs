@@ -8,7 +8,7 @@ async function open(options) {
   const page=await browser.newPage(options);page.on('pageerror',e=>errors.push(e.stack));
   await page.route('**/src/main.ts*',async route=>{
     const response=await route.fetch();
-    await route.fulfill({response,body:await response.text()+'\nrenderer.setAnimationLoop(null);window.__playerQA={renderer,player,camera,characterCamera,characterOrbit,characterInput,updateCharacter,renderScene,respawnPlayer,park};'});
+    await route.fulfill({response,body:await response.text()+'\nrenderer.setAnimationLoop(null);window.__playerQA={renderer,player,camera,characterCamera,characterOrbit,characterInput,characterMotion,walkSurface,updateCharacter,renderScene,respawnPlayer,park};'});
   });
   await page.goto(`${url}/?view=coast`);await page.waitForFunction(()=>window.__playerQA);
   await page.getByRole('button',{name:'控制乐高小人',exact:true}).click();
@@ -53,6 +53,39 @@ try {
   const cameraState=await desktop.evaluate(()=>{const q=window.__playerQA;return {actual:q.camera.position.distanceTo(q.characterOrbit.target),desired:q.characterCamera.position.distanceTo(q.characterOrbit.target),z:q.player.root.position.z};});
   assert.ok(cameraState.z<18);assert.ok(cameraState.actual<cameraState.desired-1);
   console.log(JSON.stringify({desktop:'pass',walk:distance(start,walked),run:distance(start,ran),roofAvoidance:cameraState}));
+  // These model paths include tilted bridge beams, tiny seams, ordinary stairs
+  // and a decorative podium lip covering two of the carousel's stair risers.
+  const routes=await desktop.evaluate(()=>{
+    const q=window.__playerQA,results=[];
+    const routes=[
+      {name:'left lake bridge',start:[-40,-52.5],end:[-13,-74],feet:1.05,peak:4.9},
+      {name:'right lake bridge',start:[40,-52.5],end:[13,-74],feet:1.05,peak:4.9},
+      {name:'lakefront stairs',start:[0,-68.5],end:[0,-73],feet:.9,peak:1.9},
+      {name:'carousel stairs beside tree',start:[24,-3.5],end:[24,-8.5],feet:.9,peak:4.8},
+      {name:'north island bridge',start:[29,-174],end:[35,-222],feet:1.17,peak:4.3},
+    ];
+    for(const route of routes)for(const running of [false,true]) {
+      q.player.root.position.set(route.start[0],route.feet,route.start[1]);
+      q.characterCamera.position.set(0,10,20);q.characterCamera.lookAt(0,0,0);q.characterCamera.updateMatrixWorld();
+      let peak=route.feet;
+      for(const [start,end] of [[route.start,route.end],[route.end,route.start]]) {
+        const dx=end[0]-start[0],dz=end[1]-start[1],length=Math.hypot(dx,dz),speed=running?11.5:5.2;
+        let remaining=length;
+        while(remaining>1e-8) {
+          const distance=Math.min(remaining,speed/60);
+          q.characterMotion.update({x:dx/length,forward:-dz/length,running},q.characterCamera,distance/speed);
+          peak=Math.max(peak,q.player.root.position.y);remaining-=distance;
+        }
+        results.push({name:route.name,running,peak,requiredPeak:route.peak,error:Math.hypot(q.player.root.position.x-end[0],q.player.root.position.z-end[1])});
+      }
+    }
+    return results;
+  });
+  for(const route of routes) {
+    assert.ok(route.error<.01,`${route.name} ${route.running?'running':'walking'} blocked: ${route.error}`);
+    assert.ok(route.peak>route.requiredPeak,`${route.name} must use the elevated surface`);
+  }
+  console.log(JSON.stringify({parkPaths:'pass',routes:5,walkAndRunBothDirections:routes.length}));
   await desktop.close();
 
   const mobile=await open({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
