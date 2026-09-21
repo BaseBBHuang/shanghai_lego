@@ -4,10 +4,8 @@ Choose **乐高小人** or **小人游园** to start at the entrance. The red-sh
 backpack-wearing minifigure remains where you left it when switching to panorama
 and back. The reset button in its card returns it to the entrance.
 
-The player uses a 0.38 model scale against 0.36 for nearby entrance visitors.
-Including the red cap, it is about 14% taller. The ground ring, animation bob,
-collision height and follow-camera framing are adjusted to this size; portrait
-screens use a closer camera to keep the character readable.
+The player and park visitors use the same 0.36 body scale. The player's cap and
+backpack distinguish it from other visitors, alongside a ground ring.
 
 - Desktop: WASD or arrow keys move relative to the camera; hold Shift to run.
   Drag the scene to orbit, scroll to zoom, and press Escape to return to panorama.
@@ -20,8 +18,14 @@ Walking speed is 5.2 model units/second and running speed is 11.5. Diagonals are
 normalized. Movement is divided into short collision steps to avoid crossing a
 thin obstacle in a single frame. Static scene geometry is indexed in 8-unit cells
 before visual batching; large road meshes also index their triangles by cell.
-Only nearby cells are queried, including neighbours touched by the body. A following camera shortens
-its distance when roofs or walls intervene and eases back out when clear.
+Only nearby cells are queried, including neighbours touched by the body. The
+following camera keeps the chosen distance and FOV while walking and running.
+When a roof intervenes, it first lowers the viewing angle at the same distance,
+with a short movement prediction and delayed, smooth recovery to avoid pumping
+at roof edges. Only solid obstructions that block all sampled angles shorten
+the camera distance; that fallback retains collision protection. Clear paths
+need at most two local camera probes per moving frame. Manual scroll/pinch zoom
+and horizontal orbit remain available.
 
 Ground is resolved before body clearance. The figure automatically steps up to
 1.2 model units, enough for the carousel podium lip that overlaps two 0.59-unit
@@ -46,7 +50,9 @@ release, collision substeps, stairs, sloping beams, brick seams, low ceilings,
 spatial cell boundaries, passages, floors and camera obstruction.
 `BROWSER_CHANNEL=chrome npm run test:character` tests keyboard and real CDP touch
 input, simultaneous movement/run, cancellation, map pause, blur, mode switching,
-camera orbit, roof avoidance and 320px/portrait/landscape/tablet layouts. It also
+camera orbit, manual wheel/pinch zoom, constant framing through the gate and
+street roofs in both directions (walking/running), and
+320px/portrait/landscape/tablet layouts. It also
 walks and runs both ways over the lake bridges, north island bridge, lakefront
 stairs and carousel stairs against the actual park geometry.
 `BROWSER_CHANNEL=chrome npm run test:browser` also compares moving/hidden player

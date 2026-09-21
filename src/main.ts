@@ -24,6 +24,7 @@ import { createMinifigure } from './minifigure';
 import { prepareParkNavigation } from './park-navigation';
 import { createParkVisitors } from './park-visitors';
 import { createCharacterMotion } from './character-motion';
+import { createCharacterCamera } from './character-camera';
 import { createCharacterInput } from './character-input';
 import { loadingStage, finishLoading } from './loading';
 import { runLoadingWork } from './loading-work';
@@ -302,7 +303,7 @@ const characterInput=createCharacterInput(characterHud,()=>characterMode&&!mapMo
 const previousView={position:new THREE.Vector3(),target:new THREE.Vector3()};
 const previousPlayerPosition=new THREE.Vector3();
 const followOffset=new THREE.Vector3();
-let followDistance=Infinity;
+const characterFollow=createCharacterCamera(camera,walkSurface);
 
 function updateModeUI() {
   document.querySelectorAll<HTMLButtonElement>('.mode').forEach(button => {
@@ -327,7 +328,7 @@ function centerPlayerCamera() {
   characterOrbit.target.copy(player.root.position).add(V(0,.85,0));
   const fit=camera.aspect<.8?1.05:1;
   characterCamera.position.copy(characterOrbit.target).add(V(0,8.5*fit,13*fit));
-  characterOrbit.update();followDistance=Infinity;updateFollowCamera();
+  characterOrbit.update();characterFollow.reset();followOffset.set(0,0,0);updateFollowCamera();
 }
 function respawnPlayer() {
   characterInput.clear();
@@ -364,10 +365,7 @@ addEventListener('keydown', event => {
   }
 });
 function updateFollowCamera(delta=0) {
-  const distance=walkSurface.cameraDistance(characterOrbit.target,characterCamera.position);
-  followDistance=delta>0&&distance>followDistance?THREE.MathUtils.lerp(followDistance,distance,1-Math.exp(-6*delta)):distance;
-  camera.position.copy(characterCamera.position).sub(characterOrbit.target).setLength(followDistance).add(characterOrbit.target);
-  camera.quaternion.copy(characterCamera.quaternion);
+  characterFollow.update(characterCamera,characterOrbit.target,followOffset,delta);
 }
 function updateCharacter(delta:number) {
   const input=characterInput.read();

@@ -216,6 +216,7 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
   }, cameraDistance(from:THREE.Vector3,to:THREE.Vector3) {
     cameraDirection.copy(to).sub(from);
     let distance=cameraDirection.length();
+    const requestedDistance=distance;
     if(distance===0)return 0;
     cameraDirection.normalize();raycaster.set(from,cameraDirection);raycaster.far=distance;
     checked.clear();
@@ -234,6 +235,6 @@ export function* prepareParkNavigation(root: THREE.Object3D, bounds: Bounds) {
         }
       }
     }
-    return Math.max(.4,distance-.35);
+    return distance < requestedDistance ? Math.max(.4,distance-.35) : requestedDistance;
   }};
 }

@@ -46,5 +46,6 @@ test('navigation uses raised floors, blocks walls, preserves passages and avoids
   assert.equal(surface.heightAt(4,0,.3),null);assert.equal(surface.heightAt(11,0,.3),null);
   const distance=surface.cameraDistance(new THREE.Vector3(0,1.5,0),new THREE.Vector3(0,10,0));
   assert.ok(distance>1&&distance<2.4);
+  assert.equal(surface.cameraDistance(new THREE.Vector3(-8,1.5,0),new THREE.Vector3(-8,10,0)),8.5,'Clear views keep the exact requested distance');
   assert.ok(surface.heightAt(0,0,.3)!==null,'Camera ray must not corrupt later ground queries');
 });

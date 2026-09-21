@@ -23,6 +23,36 @@ async function frames(page,count=60) {
 async function reset(page) {await page.getByRole('button',{name:'让小人回到大门'}).click();return frames(page,1);}
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 async function center(page,selector) {const b=await page.locator(selector).boundingBox();assert.ok(b);return {x:b.x+b.width/2,y:b.y+b.height/2};}
+async function checkFollowFraming(page) {
+  const result=await page.evaluate(()=>{
+    const q=window.__playerQA,read=q.characterInput.read,results=[];
+    try {
+      for(const running of [false,true]) {
+        q.respawnPlayer();
+        for(const direction of [1,-1]) {
+          q.characterInput.read=()=>({x:0,forward:direction,running});
+          let minRatio=1,maxStep=0,previous=q.camera.position.distanceTo(q.characterOrbit.target),collisions=0;
+          const count=running?450:1000,start=performance.now();
+          for(let i=0;i<count;i++) {
+            q.updateCharacter(1/60);
+            const distance=q.camera.position.distanceTo(q.characterOrbit.target);
+            minRatio=Math.min(minRatio,distance/q.characterCamera.position.distanceTo(q.characterOrbit.target));
+            maxStep=Math.max(maxStep,Math.abs(distance-previous));previous=distance;
+            if(q.walkSurface.cameraDistance(q.characterOrbit.target,q.camera.position)<distance-1e-5)collisions++;
+          }
+          results.push({running,direction,minRatio,maxStep,collisions,updateMs:(performance.now()-start)/count,fov:q.camera.fov,zoom:q.camera.zoom});
+        }
+      }
+    } finally {q.characterInput.read=read;q.respawnPlayer();q.renderScene();}
+    return results;
+  });
+  for(const r of result) {
+    assert.ok(r.minRatio>.999,'Gate and street roofs must not trigger automatic close-ups');
+    assert.ok(r.maxStep<.001,'Walking and running keep a stable camera distance');
+    assert.equal(r.collisions,0);assert.equal(r.fov,42);assert.equal(r.zoom,1);
+  }
+  return result;
+}
 try {
   const desktop=await open({viewport:{width:1440,height:960}});
   assert.equal(await desktop.getByRole('button',{name:'自由视角'}).count(),0);
@@ -48,11 +78,16 @@ try {
   assert.equal(await desktop.locator('.experience').evaluate(e=>e.classList.contains('coast-view')),true);
   assert.equal(await desktop.evaluate(()=>window.__playerQA.player.root.visible),false);
   await desktop.getByRole('button',{name:'控制乐高小人',exact:true}).click();assert.deepEqual(await frames(desktop),paused);
-  // Follow camera must stay on the player side of the Brick Street roof.
+  // The camera fits below the Brick Street roof without magnifying the player.
   await reset(desktop);await desktop.keyboard.down('KeyW');await frames(desktop,540);await desktop.keyboard.up('KeyW');
-  const cameraState=await desktop.evaluate(()=>{const q=window.__playerQA;return {actual:q.camera.position.distanceTo(q.characterOrbit.target),desired:q.characterCamera.position.distanceTo(q.characterOrbit.target),z:q.player.root.position.z};});
-  assert.ok(cameraState.z<18);assert.ok(cameraState.actual<cameraState.desired-1);
+  const cameraState=await desktop.evaluate(()=>{const q=window.__playerQA;return {actual:q.camera.position.distanceTo(q.characterOrbit.target),desired:q.characterCamera.position.distanceTo(q.characterOrbit.target),z:q.player.root.position.z,actualY:q.camera.position.y,desiredY:q.characterCamera.position.y};});
+  assert.ok(cameraState.z<18);assert.ok(Math.abs(cameraState.actual-cameraState.desired)<.001);
+  assert.ok(cameraState.actualY<cameraState.desiredY-1);
   console.log(JSON.stringify({desktop:'pass',walk:distance(start,walked),run:distance(start,ran),roofAvoidance:cameraState}));
+  console.log(JSON.stringify({desktopStableFraming:await checkFollowFraming(desktop)}));
+  const beforeZoom=await desktop.evaluate(()=>window.__playerQA.camera.position.distanceTo(window.__playerQA.characterOrbit.target));
+  await desktop.mouse.move(700,450);await desktop.mouse.wheel(0,180);await frames(desktop,120);
+  assert.ok(await desktop.evaluate(()=>window.__playerQA.camera.position.distanceTo(window.__playerQA.characterOrbit.target))>beforeZoom+.2,'Manual wheel zoom still works');
   // These model paths include tilted bridge beams, tiny seams, ordinary stairs
   // and a decorative podium lip covering two of the carousel's stair risers.
   const routes=await desktop.evaluate(()=>{
@@ -89,6 +124,7 @@ try {
   await desktop.close();
 
   const mobile=await open({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  console.log(JSON.stringify({mobileStableFraming:await checkFollowFraming(mobile)}));
   const cdp=await mobile.context().newCDPSession(mobile);
   const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
   let origin=await reset(mobile),up=await center(mobile,'[data-control="up"]'),run=await center(mobile,'[data-control="run"]');
@@ -106,6 +142,12 @@ try {
   for(let i=1;i<=8;i++)await touch('touchMove',[{x:180+i*9,y:420,id:1}]);
   await touch('touchEnd',[]);await frames(mobile,30);
   assert.notEqual(await mobile.evaluate(()=>window.__playerQA.characterOrbit.getAzimuthalAngle()),yaw);
+  await reset(mobile);
+  const beforePinch=await mobile.evaluate(()=>window.__playerQA.camera.position.distanceTo(window.__playerQA.characterOrbit.target));
+  await touch('touchStart',[{x:130,y:420,id:1},{x:250,y:420,id:2}]);
+  for(let i=1;i<=5;i++)await touch('touchMove',[{x:130-i*5,y:420,id:1},{x:250+i*5,y:420,id:2}]);
+  await touch('touchEnd',[]);await frames(mobile,120);
+  assert.ok(await mobile.evaluate(()=>window.__playerQA.camera.position.distanceTo(window.__playerQA.characterOrbit.target))<beforePinch-.2,'Manual pinch zoom still works');
   for(const viewport of [{width:844,height:390},{width:320,height:568},{width:1024,height:768}]) {
     await mobile.setViewportSize(viewport);await mobile.waitForTimeout(100);await frames(mobile,1);
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
