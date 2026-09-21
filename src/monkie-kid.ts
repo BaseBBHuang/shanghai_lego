@@ -49,7 +49,7 @@ export function createMonkieKid(){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));m.name=`Facade sign ${text}`;m.position.set(x,y,z);m.rotation.y=yaw;parent.add(m);
   }
   function person(br:Bricks,x:number,y:number,z:number,shirt:string,yaw=0){
-    const p=br.at(x,y,z,yaw,.37);for(const dx of [-.32,.32])p.box(dx,0,.05,.5,1,.6,C.navy);p.box(0,1,0,1.25,1.15,.7,shirt);p.cylinder(0,2.15,0,.44,.67,C.yellow);p.cylinder(0,2.82,0,.24,.12,C.yellow);for(const dx of [-.76,.76])p.box(dx,1.04,0,.27,.9,.43,shirt);
+    br.visitor(x, y, z, shirt, yaw);
   }
   function window(br:Bricks,x:number,y:number,z:number,w:number,h:number,color=C.navy){
     br.box(x,y,z,w+.22,h+.22,.16,C.white);br.box(x,y+.11,z+.1,w,h,.12,color);br.box(x,y+.12,z+.19,.1,h,.08,C.teal);br.box(x,y+h*.52,z+.2,w,.09,.07,C.white);

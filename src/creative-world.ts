@@ -66,10 +66,7 @@ export function createCreativeWorld() {
     }
   }
   function visitor(b: Bricks, x: number, y: number, z: number, shirt: string, yaw = 0) {
-    const p = b.at(x, y, z, yaw, .38);
-    for (const dx of [-.36, .36]) p.box(dx, 0, .1, .58, 1.2, .8, C.navy);
-    p.box(0, 1.2, 0, 1.45, 1.3, .86, shirt); p.cylinder(0, 2.5, 0, .51, .82, C.yellow); p.cylinder(0, 3.32, 0, .27, .16, C.yellow);
-    for (const dx of [-.91, .91]) p.box(dx, 1.35, 0, .4, 1.05, .52, shirt);
+    b.visitor(x, y, z, shirt, yaw);
   }
 
   // The lawn follows the inner riverbank so no baseplate studs show through the shore.

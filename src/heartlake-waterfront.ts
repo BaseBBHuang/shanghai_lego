@@ -43,9 +43,7 @@ export function createHeartlakeWaterfront(){
   }
   function tube(name:string,points:THREE.Vector3[],radius:number,color:string,parent:THREE.Object3D=world){return mesh(name,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),Math.max(8,points.length*3),radius,6,false),color,parent);}
   function person(x:number,z:number,shirt:string,y=.38,br=b){
-    br.box(x-.12,y,z,.19,.48,.25,C.navy);br.box(x+.12,y,z,.19,.48,.25,C.navy);
-    br.box(x,y+.48,z,.55,.48,.3,shirt);br.cylinder(x,y+.96,z,.19,.31,C.yellow);
-    br.box(x-.34,y+.48,z,.14,.4,.2,shirt);br.box(x+.34,y+.48,z,.14,.4,.2,shirt);
+    br.visitor(x, y, z, shirt);
   }
   function palm(x:number,z:number,s=1){
     const p=b.at(x,.2,z,0,s);p.beam(V(0,0,0),V(.2,2.8,0),.22,.24,'#ac8d57');p.beam(V(.2,2.8,0),V(-.2,5.8,.15),.19,.22,'#b69b67');

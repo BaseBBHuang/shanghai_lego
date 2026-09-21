@@ -1,15 +1,20 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { compactGeometry } from './geometry-optimization.ts';
+import { finishWork } from './loading-work.ts';
 
 type ColoredMaterial = THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
 
 /** Bake fixed sibling pieces into small spatial batches; keep all surface detail. */
 export function batchStaticMeshes(root: THREE.Object3D, cellSize = 32) {
+  return finishWork(prepareStaticMeshes(root, cellSize));
+}
+export function* prepareStaticMeshes(root: THREE.Object3D, cellSize = 32): Generator<number, void> {
   const parents: THREE.Object3D[] = [];
   root.traverse(object => { if (object.children.length) parents.push(object); });
   const materialKeys = new Map<ColoredMaterial, string>();
   const center = new THREE.Vector3(), size = new THREE.Vector3();
+  let completed = 0;
   for (const parent of parents) {
     const buckets = new Map<string, THREE.Mesh<THREE.BufferGeometry, ColoredMaterial>[]>();
     for (const object of parent.children) {
@@ -33,7 +38,8 @@ export function batchStaticMeshes(root: THREE.Object3D, cellSize = 32) {
     }
     for (const sources of buckets.values()) {
       if (sources.length < 2) continue;
-      const geometries = sources.map(source => {
+      const geometries: THREE.BufferGeometry[] = [];
+      for (const source of sources) {
         const geometry = source.geometry.index ? source.geometry.clone() : compactGeometry(source.geometry);
         geometry.applyMatrix4(source.matrix);
         const original = geometry.getAttribute('color'), count = geometry.getAttribute('position').count;
@@ -45,8 +51,9 @@ export function batchStaticMeshes(root: THREE.Object3D, cellSize = 32) {
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         geometry.clearGroups();
-        return geometry;
-      });
+        geometries.push(geometry);
+        yield completed / parents.length;
+      }
       const geometry = mergeGeometries(geometries)!;
       geometries.forEach(part => part.dispose());
       const first = sources[0], material = first.material.clone();
@@ -60,5 +67,6 @@ export function batchStaticMeshes(root: THREE.Object3D, cellSize = 32) {
       parent.add(batch);
       sources.forEach(source => source.removeFromParent());
     }
+    yield ++completed / parents.length;
   }
 }

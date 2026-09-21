@@ -105,9 +105,7 @@ export function createNinjago(){
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));m.name=`Ninjago sign ${text}`;m.position.set(x,y,z);parent.add(m);
   }
   function person(b:Bricks,x:number,y:number,z:number,color:string,yaw=0){
-    const p=b.at(x,y,z,yaw,.4);for(const dx of [-.3,.3])p.box(dx,0,0,.47,.9,.57,C.black);
-    p.box(0,.9,0,1.16,1.1,.66,color);p.cylinder(0,2,0,.42,.65,'#f2ce39');p.cylinder(0,2.65,0,.23,.13,'#f2ce39');
-    for(const dx of [-.71,.71])p.box(dx,.95,0,.25,.9,.4,color);
+    b.visitor(x, y, z, color, yaw);
   }
   function fence(points:readonly Point[],height=1.5){
     for(let i=1;i<points.length;i++){

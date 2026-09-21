@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { copyGeometryDetail } from './geometry-detail.ts';
+import { finishWork } from './loading-work.ts';
 
 /** Mark every object whose local transform, visibility or instance data is animated. */
 export function markAnimated(...objects: THREE.Object3D[]) {
@@ -8,6 +9,9 @@ export function markAnimated(...objects: THREE.Object3D[]) {
 
 /** Keep all original instances, but give distant regions independent culling bounds. */
 export function partitionStaticInstances(root: THREE.Object3D, cellSize = 32) {
+  return finishWork(prepareStaticPartitions(root, cellSize));
+}
+export function* prepareStaticPartitions(root: THREE.Object3D, cellSize = 32) {
   root.updateMatrixWorld(true);
   const batches: { source: THREE.InstancedMesh; chunks: THREE.InstancedMesh[]; bounds: THREE.Box3; visible: boolean }[] = [];
   const candidates: THREE.InstancedMesh[] = [];
@@ -21,7 +25,9 @@ export function partitionStaticInstances(root: THREE.Object3D, cellSize = 32) {
   }
   visit(root);
   const matrix = new THREE.Matrix4(), color = new THREE.Color();
+  let completed = 0;
   for (const source of candidates) {
+    yield completed++ / candidates.length;
     source.computeBoundingBox();
     const size = source.boundingBox!.getSize(new THREE.Vector3());
     if (Math.max(size.x, size.z) < cellSize * 2) continue;
@@ -31,6 +37,7 @@ export function partitionStaticInstances(root: THREE.Object3D, cellSize = 32) {
       const key = `${Math.floor(matrix.elements[12] / cellSize)}:${Math.floor(matrix.elements[14] / cellSize)}`;
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key)!.push(i);
+      if (i % 512 === 511) yield completed / candidates.length;
     }
     if (cells.size < 2) continue;
     const chunks: THREE.InstancedMesh[] = [];
@@ -51,6 +58,7 @@ export function partitionStaticInstances(root: THREE.Object3D, cellSize = 32) {
       chunk.computeBoundingBox(); chunk.computeBoundingSphere();
       source.parent!.add(chunk);
       chunks.push(chunk);
+      yield completed / candidates.length;
     }
     source.userData.renderManaged = true;
     batches.push({source, chunks, bounds: source.boundingBox!.clone().applyMatrix4(source.matrixWorld), visible: source.visible});

@@ -188,7 +188,7 @@ export function createKingdom(){
   }
   a.finishTrees('Kingdom existing park woodland');
   const visitors=new THREE.Group();visitors.name='Kingdom visitors';world.add(visitors);const vb=new Bricks(visitors);
-  for(const {points,width}of roadSamples)for(let i=14;i<points.length;i+=36){const p=points[i],q=points[Math.min(i+1,points.length-1)],d=q.clone().sub(p).normalize(),x=p.x+d.z*(width/2+1.1),z=p.z-d.x*(width/2+1.1);if(clear(x,z,0)){lamp(x,z);if(i%3===2&&clear(x+d.z*1.2,z-d.x*1.2,2))bench(x+d.z*1.2,z-d.x*1.2,Math.atan2(d.x,d.z));}for(let j=0;j<2;j++)person(vb,p.x+d.z*(j-.5),bridgeHeight(p.x,p.z)+.01,p.z-d.x*(j-.5),j?K.blue:K.red);}
+  for(const {points,width}of roadSamples)for(let i=14;i<points.length;i+=36){const p=points[i],q=points[Math.min(i+1,points.length-1)],d=q.clone().sub(p).normalize(),x=p.x+d.z*(width/2+1.1),z=p.z-d.x*(width/2+1.1);if(clear(x,z,0)){lamp(x,z);if(i%3===2&&clear(x+d.z*1.2,z-d.x*1.2,2))bench(x+d.z*1.2,z-d.x*1.2,Math.atan2(d.x,d.z));}for(let j=0;j<2;j++)person(vb,p.x+d.z*(j-.5),bridgeHeight(p.x,p.z)+.01,p.z-d.x*(j-.5),j?K.blue:K.red,'walk');}
   vb.finish();
   b.finish();return {world,update:(t:number)=>updates.forEach(f=>f(t))};
 }

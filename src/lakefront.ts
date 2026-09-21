@@ -54,10 +54,7 @@ export function createLakefront() {
     return slab(name,points,y,.06,color);
   }
   function person(b: Bricks, x: number, y: number, z: number, color: string, yaw = 0) {
-    const p = b.at(x,y,z,yaw,.38);
-    for (const dx of [-.34,.34]) p.box(dx,0,0,.56,1.1,.7,'#365c94');
-    p.box(0,1.1,0,1.35,1.3,.85,color); p.cylinder(0,2.4,0,.5,.8,C.yellow);
-    for (const dx of [-.86,.86]) p.box(dx,1.24,.1,.38,1,.46,color);
+    b.visitor(x, y, z, color, yaw);
   }
   function tree(x: number,z: number,scale = 1,conifer = false) {
     if (overlapsTheater(x,z,1.5*scale)) return;

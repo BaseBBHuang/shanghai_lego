@@ -42,15 +42,20 @@ const shapeErrors = {box: .003, stud: .6 * (1 - Math.cos(Math.PI / 8)), cylinder
 type Shape = keyof typeof shapes;
 type Bucket = { shape: Shape; colors: string[]; matrices: THREE.Matrix4[]; maxScale: number };
 type Batch = { buckets: Map<string, Bucket> };
+export type VisitorPlacement = { matrix: THREE.Matrix4; shirt: string; mode: 'walk' | 'seated' | 'idle' };
+const visitors = new WeakMap<THREE.Object3D, VisitorPlacement[]>();
+export const getVisitors = (root: THREE.Object3D) => visitors.get(root) ?? [];
 const plastic = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .28, metalness: 0, clearcoat: .32, clearcoatRoughness: .23, envMapIntensity: .6 });
 const colors = new Map<string, THREE.Color>();
 const up = new THREE.Vector3(0, 1, 0);
 
 /** One batch per moving assembly; static parts share geometry and draw calls. */
 export class Bricks {
+  public readonly root: THREE.Group;
   private readonly batch: Batch;
   private readonly transform: THREE.Matrix4;
-  constructor(public readonly root: THREE.Group, batch?: Batch, transform = new THREE.Matrix4()) {
+  constructor(root: THREE.Group, batch?: Batch, transform = new THREE.Matrix4()) {
+    this.root = root;
     this.batch = batch ?? { buckets: new Map() };
     this.transform = transform;
   }
@@ -61,6 +66,12 @@ export class Bricks {
       new THREE.Vector3(scale, scale, scale),
     );
     return new Bricks(this.root, this.batch, this.transform.clone().multiply(local));
+  }
+
+  /** Resolve visitor size after district transforms are known, independently of scenery scale. */
+  visitor(x: number, y: number, z: number, shirt: string, yaw = 0, mode: VisitorPlacement['mode'] = 'walk') {
+    if (!visitors.has(this.root)) visitors.set(this.root, []);
+    visitors.get(this.root)!.push({ matrix: this.at(x, y, z, yaw).transform, shirt, mode });
   }
 
   private add(shape: Shape, color: string, position: THREE.Vector3, scale: THREE.Vector3, rotation = new THREE.Quaternion()) {
@@ -149,5 +160,8 @@ export class Bricks {
       mesh.name = `lego-${shape}`;
       this.root.add(mesh);
     }
+    // Builders are retained by ride/landscape closures. Instance buffers now own
+    // the data, so retaining all original Matrix4s would duplicate it indefinitely.
+    this.batch.buckets.clear();
   }
 }

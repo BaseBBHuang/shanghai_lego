@@ -40,8 +40,11 @@ export function createLegoCity(){
     for(const side of [-1,1])for(let i=0;i<=segments;i++){const u=side<0?i/segments:1-i/segments,p=curve.getPointAt(u),t=curve.getTangentAt(u);points.push([p.x+t.z*width/2*side,p.z-t.x*width/2*side]);}
     return slab(name,points,y,.045,color,parent);
   }
-  function person(b:Bricks,x:number,y:number,z:number,shirt:string,yaw=0,scale=.38){
-    const p=b.at(x,y,z,yaw,scale);for(const dx of [-.34,.34])p.box(dx,0,0,.58,1.15,.75,C.navy);
+  function person(b:Bricks,x:number,y:number,z:number,shirt:string,yaw=0){
+    b.visitor(x, y, z, shirt, yaw);
+  }
+  function fountainFigure(b:Bricks,x:number,y:number,z:number,shirt:string){
+    const p=b.at(x,y,z,0,.55);for(const dx of [-.34,.34])p.box(dx,0,0,.58,1.15,.75,C.navy);
     p.box(0,1.15,0,1.4,1.3,.85,shirt);p.cylinder(0,2.45,0,.5,.85,C.yellow);
     for(const dx of [-.9,.9])p.box(dx,1.25,.1,.4,1,.48,shirt);
   }
@@ -72,7 +75,7 @@ export function createLegoCity(){
     b.box(0,1.32,-.4,1.8,.62,.24,color);b.box(0,1.3,-1.3,1.9,.3,.5,color);
     for(const x of [-.99,.99])for(const z of [-.95,1.05]){const tyre=mesh('City vehicle wheel',new THREE.CylinderGeometry(.37,.37,.22,12),C.black,x,.47,z,g);tyre.rotation.z=Math.PI/2;const hub=mesh('City wheel hub',new THREE.CylinderGeometry(.18,.18,.235,12),C.gray,x,.47,z,g);hub.rotation.z=Math.PI/2;}
     b.box(0,.92,1.65,1.7,.22,.09,C.white);b.box(0,1.2,.7,1.6,.75,.08,C.aqua);
-    person(b,0,.85,-.35,C.blue,0,.37);
+    b.visitor(0,.85,-.35,C.blue,0,'seated');
     if(fire){b.box(0,1.9,-.25,1.65,.2,2.3,C.white);for(const x of [-.7,.7])b.box(x,2.1,-.25,.12,.17,2.8,C.gray);for(let i=0;i<7;i++)b.box(0,2.12,-1.4+i*.4,1.4,.12,.11,C.gray);b.box(0,2.18,1.1,1.4,.25,.4,C.blue);}
     b.finish();return g;
   }
@@ -233,7 +236,7 @@ export function createLegoCity(){
     const g=group('City lagoon motorboat',0,0);boats.push(g);const p=new Bricks(g),color=i===0||i===3?C.red:C.yellow;
     slab('City motorboat hull',[[-1.25,-1.8],[1.25,-1.8],[1.5,.7],[.8,2],[0,2.6],[-.8,2],[-1.5,.7]],0,.42,C.white,g);
     slab('City motorboat colored deck',[[-1.2,-1.7],[1.2,-1.7],[1.42,.7],[0,2.45],[-1.42,.7]],.42,.4,color,g);
-    p.box(0,.82,-.35,1.8,.18,1.4,C.navy);for(const x of [-.47,.47])person(p,x,.84,-.35,x>0?C.blue:C.red,0,.3);p.box(0,.84,.75,1.8,.65,.07,C.aqua);p.finish();
+    p.box(0,.82,-.35,1.8,.18,1.4,C.navy);for(const x of [-.47,.47])person(p,x,.84,-.35,x>0?C.blue:C.red);p.box(0,.84,.75,1.8,.65,.07,C.aqua);p.finish();
   }
   updates.push(time=>boats.forEach((boat,i)=>{const [x,z,yaw]=boatMoorings[i];boat.position.set(x+Math.sin(time*.0003+i)*.25,.34+Math.sin(time*.002+i)*.025,z+Math.cos(time*.0003+i)*.2);boat.rotation.y=yaw+Math.sin(time*.0004+i)*.04;}));
 
@@ -321,7 +324,7 @@ export function createLegoCity(){
   // Circular blue fountain and a planted traffic island in front of the clock tower.
   bricks.cylinder(36,.3,-35,5.8,.22,C.blue);bricks.cylinder(36,.52,-35,4.7,.16,C.white);bricks.cylinder(36,.68,-35,4.25,.05,'#78cbdc');
   for(let i=0;i<6;i++){const a=i*Math.PI/3,x=36+Math.sin(a)*3.5,z=-35+Math.cos(a)*3.5;const curve=new THREE.QuadraticBezierCurve3(V(x,.8,z),V((x+36)/2,5,(z-35)/2),V(36,1,-35));const spray=mesh('City fountain water arc',new THREE.TubeGeometry(curve,20,.035,5,false),'#d3f5f4');spray.castShadow=false;}
-  bricks.cylinder(36,.72,-35,1.25,1,C.gray);for(const x of [35.2,36.8])person(bricks,x,1.72,-35,C.green,0,.55);
+  bricks.cylinder(36,.72,-35,1.25,1,C.gray);for(const x of [35.2,36.8])fountainFigure(bricks,x,1.72,-35,C.green);
 
   // Mint City Diner, with raised pink lettering and a black-and-white checked base.
   const diner=group('City Diner',-77,-4,-Math.PI/2);const db=new Bricks(diner);

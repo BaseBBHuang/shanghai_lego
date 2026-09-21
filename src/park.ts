@@ -17,7 +17,7 @@ import { createParkBase } from './park-base';
 export { PARK_BOUNDS, PARK_OUTLINE } from './park-base';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-export type Park = { world: THREE.Group; update: (time: number) => void };
+export type Park = { world: THREE.Group; update: (time: number) => void; addUpdate: (update: (time: number) => void) => void };
 
 export async function createPark(reportProgress:(fraction:number)=>Promise<void>): Promise<Park> {
   const world = new THREE.Group();
@@ -106,25 +106,11 @@ export async function createPark(reportProgress:(fraction:number)=>Promise<void>
   ];
   treePoints.filter(([x, z]) => z >= 20 || x < -64 || x > 70).forEach(([x, z], index) => tree(x, z, .7 + (index % 3) * .15, index % 3 === 0));
 
-  function minifigure(x: number, z: number, shirt: string, yaw: number, scale = 1) {
-    const b = bricks.at(x, .56, z, yaw, scale);
-    for (const dx of [-.43, .43]) {
-      b.box(dx, 0, .15, .72, 1.4, 1.05, C.blue);
-      b.box(dx, 0, .48, .72, .42, .9, C.blue);
-    }
-    b.box(0, 1.4, 0, 1.65, 1.45, 1, shirt);
-    b.cylinder(0, 2.85, 0, .35, .2, C.yellow);
-    b.cylinder(0, 3.05, 0, .65, 1.05, C.yellow);
-    b.cylinder(0, 4.1, 0, .32, .22, C.yellow);
-    for (const dx of [-1, 1]) {
-      b.beam(V(dx * .9, 2.6, 0), V(dx * 1.25, 1.65, .18), .6, .6, shirt);
-      b.cylinder(dx * 1.25, 1.28, .18, .31, .42, C.yellow);
-    }
-    for (const dx of [-.23, .23]) b.box(dx, 3.63, .606, .13, .18, .08, C.black);
-    b.box(0, 3.3, .637, .32, .08, .07, C.black);
+  function minifigure(x: number, z: number, shirt: string, yaw: number) {
+    bricks.visitor(x, .56, z, shirt, yaw);
   }
   const visitors = [[-4,41],[5,35],[-20,21],[8,16],[-18,28],[-18,25],[-22,23],[-47,16],[-49,9],[-55,-8],[-55,-19],[0,-22],[4,-33],[18,-44],[39.5,-40],[69,-31],[59,4],[49,18],[50,26],[24,34],[axisX+4,52],[axisX-4,56],[axisX-3,44],[axisX+9,45],[axisX+7,55],[axisX-6,55],[-31,35],[-29,37],[18,37],[22,38],[39,35],[40,37],[-17,37],[-14,39],[-46,41],[-47,39]];
-  visitors.filter(([x, z]) => z >= 18 || x < -65 || x > 70).forEach(([x, z], i) => minifigure(x, z, [C.red, C.orange, C.white, C.pink, C.green][i % 5], i * 2.4, z >= 20 ? .36 : i % 5 === 0 ? .65 : .8));
+  visitors.filter(([x, z]) => z >= 18 || x < -65 || x > 70).forEach(([x, z], i) => minifigure(x, z, [C.red, C.orange, C.white, C.pink, C.green][i % 5], i * 2.4));
 
   // Toy benches, lampposts, flower beds, and large loose 2x4 bricks by the entrance.
   for (const [x, z] of [[-64,2],[72,-18],[-29,44],[49,44]]) {
@@ -151,5 +137,5 @@ export async function createPark(reportProgress:(fraction:number)=>Promise<void>
   bricks.at(-59, .25, 56, -.3).brick(0, 0, 0, 4, 2, C.yellow);
   bricks.finish();
   await reportProgress(1);
-  return { world, update: (time: number) => updates.forEach(update => update(time)) };
+  return { world, update: (time: number) => updates.forEach(update => update(time)), addUpdate: update => updates.push(update) };
 }

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Bricks, palette as C } from './bricks';
 import { markAnimated } from './scene-performance';
+import { VISITOR_SCALE } from './visitor-geometry';
 
 /** Articulated ABS minifigure, facing local +Z. */
 export function createMinifigure() {
   const root=new THREE.Group();root.name='Your LEGO explorer';root.visible=false;
-  // Nearby entrance visitors use .36; the cap makes this figure about 14% taller.
-  const body=new THREE.Group();root.add(body);body.scale.setScalar(.38);
+  // The same body scale as every visitor; only the cap extends above the head.
+  const body=new THREE.Group();root.add(body);body.scale.setScalar(VISITOR_SCALE);
   const plastic=(color:string)=>new THREE.MeshPhysicalMaterial({color,roughness:.28,clearcoat:.32,clearcoatRoughness:.23});
   const yellow=plastic(C.yellow),red=plastic(C.red),black=plastic(C.black);
   function mesh(parent:THREE.Object3D,geometry:THREE.BufferGeometry,material:THREE.Material,x:number,y:number,z:number) {

@@ -8,22 +8,33 @@ export function compactGeometry(source: THREE.BufferGeometry) {
   const vertices = new Map<string, number>(), indices: number[] = [];
   const count = source.index?.count ?? source.getAttribute('position').count;
   const offsets = new Map<number, number>();
+  const boundaries = new Set(source.groups.flatMap(group => [group.start, group.start + group.count]));
+  const components = new Float64Array(attributes.reduce((sum, attribute) => sum + attribute.itemSize, 0));
+  const triangle = [0, 0, 0];
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const position = source.getAttribute('position');
   const vertexAt = (i: number) => source.index ? source.index.getX(i) : i;
   for (let i = 0; i < count; i += 3) {
-    offsets.set(i, indices.length);
-    const triangle = [vertexAt(i), vertexAt(i + 1), vertexAt(i + 2)];
+    if (boundaries.has(i)) offsets.set(i, indices.length);
+    triangle[0] = vertexAt(i); triangle[1] = vertexAt(i + 1); triangle[2] = vertexAt(i + 2);
     a.fromBufferAttribute(position, triangle[0]); b.fromBufferAttribute(position, triangle[1]); c.fromBufferAttribute(position, triangle[2]);
     // Zero-area cap triangles have no pixels, but otherwise run vertex shaders.
     if (b.sub(a).cross(c.sub(a)).lengthSq() === 0) continue;
     for (const vertex of triangle) {
-      const components = attributes.map(attribute => Array.from({length: attribute.itemSize}, (_, j) => attribute.getComponent(vertex, j)));
-      const key = components.flat().join(',');
+      // Reuse one scratch buffer. The former nested arrays/map/flat allocated
+      // per vertex and caused long garbage-collection pauses on mobile startup.
+      let key = '', cursor = 0;
+      for (const attribute of attributes) for (let j = 0; j < attribute.itemSize; j++) {
+        const value = attribute.getComponent(vertex, j);
+        components[cursor++] = value; key += `${value},`;
+      }
       let index = vertices.get(key);
       if (index === undefined) {
         index = vertices.size; vertices.set(key, index);
-        components.forEach((component, j) => values[j].push(...component));
+        cursor = 0;
+        attributes.forEach((attribute, j) => {
+          for (let k = 0; k < attribute.itemSize; k++) values[j].push(components[cursor++]);
+        });
       }
       indices.push(index);
     }

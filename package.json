@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc && vite build",
+    "build": "node scripts/check-visitor-routes.mjs && tsc && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:browser": "node tests/rendering.browser.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test:character": "node tests/character.browser.mjs",
-    "test:loading": "node tests/loading.browser.mjs"
+    "test:loading": "node tests/loading.browser.mjs",
+    "test:visitors": "node tests/visitors.browser.mjs",
+    "test:mobile-loading": "node tests/mobile-loading.browser.mjs",
+    "prepare:visitors": "node scripts/bake-visitor-routes.mjs"
   },
   "dependencies": {
     "lucide": "^0.468.0",

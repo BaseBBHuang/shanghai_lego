@@ -19,6 +19,7 @@ export function cacheStaticShadows(renderer: THREE.WebGLRenderer, scene: THREE.S
   let cache: THREE.FramebufferTexture | null = null;
   let valid = false;
   type Rect = {x: number; y: number; right: number; top: number};
+  const area = (r: Rect) => (r.right - r.x) * (r.top - r.y);
   let previousRects: Rect[] = [];
   const assemblies = new Map<THREE.Object3D, THREE.Object3D[]>();
   for (const object of animated) {
@@ -65,8 +66,11 @@ export function cacheStaticShadows(renderer: THREE.WebGLRenderer, scene: THREE.S
       let index = 0;
       while (index < merged.length) {
         const other = merged[index];
-        if (rect.x <= other.right && rect.right >= other.x && rect.y <= other.top && rect.top >= other.y) {
-          rect = {x: Math.min(rect.x, other.x), y: Math.min(rect.y, other.y), right: Math.max(rect.right, other.right), top: Math.max(rect.top, other.top)};
+        const union = {x: Math.min(rect.x, other.x), y: Math.min(rect.y, other.y), right: Math.max(rect.right, other.right), top: Math.max(rect.top, other.top)};
+        // A chain of nearby pedestrians must not expand a tiny overlap into a
+        // park-wide rectangle. Overlapping restores are safe before casters draw.
+        if (rect.x <= other.right && rect.right >= other.x && rect.y <= other.top && rect.top >= other.y && area(union) <= (area(rect) + area(other)) * 1.05) {
+          rect = union;
           merged.splice(index, 1); index = 0;
         } else index++;
       }

@@ -9,6 +9,7 @@ const pages = [];
 for (const reference of [false, true]) {
   const page = await browser.newPage({viewport: {width: 430, height: 932}, deviceScaleFactor: 2, isMobile: true, hasTouch: true});
   page.on('pageerror', error => errors.push(error.stack));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.route('**/src/main.ts*', async route => {
     const response = await route.fetch();
     await route.fulfill({response, body: await response.text() + '\nrenderer.setAnimationLoop(null); window.__qa={renderer,scene,camera,park,orbit,animate,shadowCache,geometryDetail,renderScene,setLandmark,landmarks,player,activateCharacter};'});

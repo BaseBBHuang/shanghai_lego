@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { getGeometryDetail, registerGeometryDetail } from './geometry-detail.ts';
+import { finishWork } from './loading-work.ts';
 
 /** Combine identical molds across buildings, keeping each animated assembly independent. */
 export function batchInstances(root: THREE.Object3D) {
+  return finishWork(prepareInstanceBatches(root));
+}
+export function* prepareInstanceBatches(root: THREE.Object3D): Generator<number, void> {
   root.updateMatrixWorld(true);
   const assemblies = new Map<THREE.Object3D, Map<string, THREE.InstancedMesh[]>>();
   function visit(object: THREE.Object3D, assembly = root) {
@@ -21,7 +25,10 @@ export function batchInstances(root: THREE.Object3D) {
   }
   visit(root);
   const instance = new THREE.Matrix4(), color = new THREE.Color();
+  const total = [...assemblies.values()].reduce((sum, buckets) => sum + buckets.size, 0);
+  let completed = 0;
   for (const [assembly, buckets] of assemblies) for (const sources of buckets.values()) {
+    yield completed++ / total;
     if (sources.length < 2) continue;
     const first = sources[0];
     const batch = new THREE.InstancedMesh(first.geometry, first.material, sources.reduce((sum, mesh) => sum + mesh.count, 0));
@@ -38,6 +45,7 @@ export function batchInstances(root: THREE.Object3D) {
         source.getMatrixAt(i, instance); instance.premultiply(relative); batch.setMatrixAt(cursor, instance);
         if (source.instanceColor) source.getColorAt(i, color); else color.setRGB(1, 1, 1);
         batch.setColorAt(cursor, color);
+        if (i % 512 === 511) yield completed / total;
       }
     }
     if (detail) registerGeometryDetail(batch, detail.reduced, maxError);

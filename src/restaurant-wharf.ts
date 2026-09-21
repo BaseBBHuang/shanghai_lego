@@ -45,10 +45,7 @@ export function createRestaurantWharf() {
     object.name = name; object.position.set(x,y,z); parent.add(object); return object;
   }
   function person(b: Bricks, x: number, y: number, z: number, color: string, yaw = 0) {
-    const p = b.at(x,y,z,yaw,.38);
-    for (const dx of [-.35,.35]) p.box(dx,0,0,.58,1.15,.75,C.blue);
-    p.box(0,1.15,0,1.4,1.3,.85,color); p.cylinder(0,2.45,0,.5,.83,C.yellow);
-    for (const dx of [-.9,.9]) p.box(dx,1.25,.15,.4,1,.5,color);
+    b.visitor(x, y, z, color, yaw);
   }
 
   // Derive the curved edge from the same centreline and bay widening as the water.

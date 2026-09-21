@@ -59,10 +59,7 @@ export function createCityAcademies() {
     p.box(x, y + .12, z + .14, .1, height, .045, C.navy); p.box(x, y + height * .52, z + .14, width, .09, .045, C.navy);
   }
   function person(p: Bricks, x: number, y: number, z: number, color: string, yaw = 0) {
-    const h = p.at(x, y, z, yaw, .42);
-    for (const side of [-1, 1]) h.box(side * .26, 0, 0, .43, 1, .55, C.navy);
-    h.box(0, 1, 0, 1.12, 1.05, .65, color); h.cylinder(0, 2.05, 0, .4, .65, C.yellow);
-    for (const side of [-1, 1]) { h.box(side * .7, 1.05, 0, .28, .8, .4, color); h.cylinder(side * .7, .88, 0, .17, .24, C.yellow); }
+    p.visitor(x, y, z, color, yaw);
   }
 
   // Station: an open colonnade, inset golden roof panels and a small black gabled clock tower.

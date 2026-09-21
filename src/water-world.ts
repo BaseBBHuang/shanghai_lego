@@ -34,7 +34,7 @@ export function createWaterWorld(){
     slab(name,outline,y,.05,color);return curve;
   }
   function person(x:number,z:number,y=.4,parent=b,shirt=C.pink){
-    parent.box(x,y,z,.42,.6,.38,C.navy);parent.box(x,y+.6,z,.7,.65,.45,shirt);parent.cylinder(x,y+1.25,z,.24,.4,'#f6d669');
+    parent.visitor(x, y, z, shirt);
   }
   function palm(x:number,z:number,scale=1){
     if(overlapsConnectingRoad(x,z,.5)||waterfront.obstructsLandscape(x,z,1)||splashVillage.obstructsLandscape(x,z,1))return;

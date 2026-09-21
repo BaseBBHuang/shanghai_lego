@@ -49,10 +49,7 @@ export function createHeartlakeSplash(){
     }
   }
   function person(x:number,z:number,y=.38,shirt=C.pink,br=b,swimmer=false){
-    br.box(x-.12,y,z,.19,.49,.27,swimmer?C.orange:C.navy);br.box(x+.12,y,z,.19,.49,.27,swimmer?C.orange:C.navy);
-    br.box(x,y+.49,z,.56,.5,.33,shirt);br.cylinder(x,y+.99,z,.2,.32,'#f8d486');
-    br.box(x-.36,y+.49,z,.15,.4,.2,shirt);br.box(x+.36,y+.49,z,.15,.4,.2,shirt);
-    br.cylinder(x,y+1.28,z,.205,.1,['#844f35','#342e38','#c89037'][Math.abs(Math.floor(x))%3]);
+    br.visitor(x, y, z, shirt, 0, swimmer ? 'idle' : 'walk');
   }
   function parasol(x:number,z:number,color:string){
     b.cylinder(x,.3,z,.045,2.65,'#c7b7a1');b.cylinder(x,.25,z,.25,.06,C.cream);

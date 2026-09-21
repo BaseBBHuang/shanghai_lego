@@ -65,15 +65,7 @@ export function createBackPlaza() {
     const letters = mesh(`${text} raised lettering`, geometry, color, x, y, z, parent); letters.scale.x = width / span;
   }
   function person(b: Bricks, x: number, y: number, z: number, color: string, yaw = 0, seated = false) {
-    const p = b.at(x, y, z, yaw, .38);
-    for (const dx of [-.35, .35]) {
-      p.box(dx, 0, seated ? .5 : 0, .58, seated ? .65 : 1.2, seated ? 1.4 : .7, C.navy);
-      p.box(dx, 0, .4, .58, .25, .8, C.navy);
-    }
-    p.box(0, seated ? .65 : 1.2, 0, 1.4, 1.25, .85, color);
-    p.cylinder(0, seated ? 1.9 : 2.45, 0, .51, .83, C.yellow);
-    p.cylinder(0, seated ? 2.73 : 3.28, 0, .28, .17, C.yellow);
-    for (const dx of [-.9, .9]) p.box(dx, seated ? .75 : 1.3, .12, .38, 1.05, .48, color);
+    b.visitor(x, y, z, color, yaw, seated ? 'seated' : 'walk');
   }
   function tree(x: number, z: number, scale = 1, evergreen = false) {
     const b = bricks.at(x, .2, z, 0, scale);

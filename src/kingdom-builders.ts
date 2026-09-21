@@ -69,8 +69,8 @@ export function kingdomAssembly(name:string){
   }
   const trees=createParkTrees(root,b);
   const tree=(x:number,z:number,s=1,pine=false)=>trees.tree(x,z,s,pine,.32);
-  function person(p:Bricks,x:number,y:number,z:number,color=K.red){
-    const a=p.at(x,y,z,0,.4);for(const dx of [-.29,.29])a.box(dx,0,0,.46,.8,.55,K.navy);a.box(0,.8,0,1.1,1.1,.65,color);a.cylinder(0,1.9,0,.43,.65,'#f1cf39');a.cylinder(0,2.55,0,.23,.16,'#f1cf39');for(const dx of [-.7,.7])a.box(dx,.8,0,.26,.85,.4,color);
+  function person(p:Bricks,x:number,y:number,z:number,color=K.red,mode: 'walk' | 'seated' = 'seated'){
+    p.visitor(x, y, z, color, 0, mode);
   }
   function bench(x:number,z:number,yaw=0){const p=b.at(x,.32,z,yaw);for(const dx of [-.95,.95])p.box(dx,0,0,.16,.7,.65,K.brown);p.box(0,.65,0,2.6,.14,.9,K.blue);for(let i=0;i<6;i++)p.box(-1.1+i*.44,.8,0,.19,.04,.9,K.cream);}
   function lamp(x:number,z:number){b.cylinder(x,.32,z,.06,4.9,K.cream);b.cylinder(x,5.2,z,.3,.3,'#fff5bc');}

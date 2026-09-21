@@ -20,7 +20,7 @@ export function createGeometryDetail(root: THREE.Object3D) {
   root.traverse(object => {
     if (object instanceof THREE.InstancedMesh) {
       const detail = details.get(object);
-      if (detail) { object.computeBoundingSphere(); meshes.push({mesh: object, detail}); }
+      if (detail) { if (!object.boundingSphere) object.computeBoundingSphere(); meshes.push({mesh: object, detail}); }
     }
   });
   const sphere = new THREE.Sphere(), forward = new THREE.Vector3(), offset = new THREE.Vector3();
