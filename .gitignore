@@ -1,3 +1,10 @@
 node_modules/
+dist/
+.devin/
 .DS_Store
 *.log
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/

@@ -16,7 +16,8 @@
     "prepare:visitors": "node scripts/bake-visitor-routes.mjs",
     "test:map": "node tests/map-dialog.browser.mjs",
     "prepare:fonts": "python3 scripts/prepare-fonts.py",
-    "test:production-loading": "node tests/production-loading.browser.mjs"
+    "test:production-loading": "node tests/production-loading.browser.mjs",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "dependencies": {
     "lucide": "^0.468.0",
@@ -27,6 +28,15 @@
     "@types/three": "^0.180.0",
     "playwright": "^1.63.0",
     "typescript": "^5.9.2",
-    "vite": "^7.1.7"
+    "vite": "^7.3.8"
+  },
+  "description": "An interactive Three.js brick-built theme park inspired by Shanghai LEGOLAND.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BaseBBHuang/shanghai_lego.git"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

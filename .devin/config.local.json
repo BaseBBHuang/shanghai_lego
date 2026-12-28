@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Exec(npx wrangler)",
-      "Exec(sleep)"
-    ]
-  }
-}
